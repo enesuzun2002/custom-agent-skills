@@ -1,6 +1,6 @@
 ---
 name: riverpod-app-architecture
-description: Enforces the 3-tier Riverpod architecture, strict layer separation, and SRP.
+description: Enforces the 3-tier Riverpod architecture, strict layer separation, SRP, and dedicated State models.
 ---
 
 # Riverpod Architecture & State Skill
@@ -24,8 +24,9 @@ Strictly follow this directory structure. Group files by feature, not by type.
             │   ├── feature_datasource.dart
             │   ├── feature_service.dart
             │   └── feature_notifier.dart
-            ├── model/          # Data models, DTOs (freezed / json_serializable)
-            │   └── feature_model.dart
+            ├── model/          # Data models, DTOs, and State Models (freezed / json_serializable)
+            │   ├── feature_model.dart
+            │   └── feature_state.dart  # Dedicated state model for the notifier
             └── view/           # UI components, screens, and widgets
                 ├── feature_screen.dart
                 └── widgets/
@@ -42,11 +43,14 @@ Strictly follow this directory structure. Group files by feature, not by type.
 Data and logic must flow through a strict 3-tier provider architecture inside `business_logic/`:
 1. **Datasource (Provider):** Responsible ONLY for raw external data operations (e.g., making Dio HTTP calls). Returns raw data or basic DTOs.
 2. **Service (Provider):** The middleman. Responsible for orchestrating data. It calls the Datasource, handles local caching (via Hive CE), maps raw data into strict domain models (`@freezed`), and handles backend updates.
-3. **Notifier (Provider):** The UI state manager. It watches/reads the Service provider and exposes state to the UI strictly using `AsyncValue` (loading, data, error). 
+3. **Notifier (Provider) & State Models:** The UI state manager. 
+   - The Notifier watches/reads the Service provider.
+   - **CRITICAL:** Data from the Notifier MUST be saved and exposed via a dedicated **State model** (e.g., `FeatureState`) defined in `model/feature_state.dart`. 
+   - Do not expose raw primitives. Use `AsyncValue<FeatureState>` for asynchronous operations to handle loading/error/data states natively.
 
 ## 4. Core Coding Principles
 1. **Single Responsibility Principle (SRP):** 
-   - A `Notifier` manages exactly one piece of UI state.
+   - A `Notifier` manages exactly one piece of UI state through its State model.
    - A `Service` manages business rules, caching, and model parsing for a domain.
    - A `Datasource` handles network/database I/O for a domain.
 2. **Dependency Injection:** 
@@ -55,8 +59,8 @@ Data and logic must flow through a strict 3-tier provider architecture inside `b
    - **Chain them:** `Notifier` depends on `Service`. `Service` depends on `Datasource`. `Datasource` depends on core clients (like a `dioProvider`).
 3. **Immutability First:** 
    - State must NEVER be mutated directly. 
-   - All state classes and models must use the `@freezed` package. 
-   - Always use `.copyWith()` to emit new state instances.
+   - All state classes (`FeatureState`) and data models must use the `@freezed` package. 
+   - Always use `.copyWith()` to emit new state instances from the Notifier.
 4. **Error Handling & Propagation:** 
    - Catch raw exceptions (e.g., Dio exceptions) in the **Datasource** layer.
    - The **Service** layer maps these to custom domain-specific exceptions.
@@ -64,7 +68,7 @@ Data and logic must flow through a strict 3-tier provider architecture inside `b
 5. **DRY (Don't Repeat Yourself):** If you are writing the same data-parsing logic or validation logic twice, extract it into a pure function in `lib/core/utils/`.
 
 ## 5. Naming & Syntax Conventions
-1. **Files & Folders:** Always use `snake_case` (e.g., `user_profile_screen.dart`).
-2. **Classes & Enums:** Always use `PascalCase` (e.g., `UserProfileScreen`).
+1. **Files & Folders:** Always use `snake_case` (e.g., `user_profile_screen.dart`, `auth_state.dart`).
+2. **Classes & Enums:** Always use `PascalCase` (e.g., `UserProfileScreen`, `AuthState`).
 3. **Variables & Functions:** Always use `camelCase` (e.g., `fetchUserData`).
 4. **Prefer Early Returns:** Avoid deep nesting (arrowhead anti-pattern). Check for invalid conditions and `return` early.
