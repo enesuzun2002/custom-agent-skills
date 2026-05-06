@@ -30,10 +30,10 @@ Load this skill when the user asks to build screens, create widgets, modify the 
 
 ## 3. Layout & Spacing Rules
 1. **Constants Only:** You must use `lib/core/constants.dart` for all padding and margins (e.g., `EdgeInsets.all(paddingL)` or `SizedBox(height: spacingM)`). Never use raw numbers for spacing.
-2. **Responsiveness:** Screens must intelligently fill the available screen real estate.
-   - Wrap main content in a `LayoutBuilder`.
-   - Use `ConstrainedBox` with a `maxWidth` to prevent UI from stretching infinitely on tablets/web.
-   - Center the `ConstrainedBox` so the UI remains centered on large screens.
+2. **Responsiveness & Constraints:** 
+   - **CRITICAL:** Do NOT wrap the entire application or the root `MaterialApp` in a `LayoutBuilder`.
+   - To prevent UI from stretching infinitely on web/tablets, wrap the body of individual screens in a `Center` and then a `ConstrainedBox` with a `maxWidth` (e.g., 600px).
+   - Only use `LayoutBuilder` locally inside specific widgets if their internal layout actually needs to change based on exact pixel breakpoints (e.g., switching from a Row to a Column).
 3. **Modals & Bottom Sheets:** Exclusively use the custom `showResponsiveSheet` utility function. Never use the raw `showModalBottomSheet`.
 
 ## 4. Widget Performance & Architecture
