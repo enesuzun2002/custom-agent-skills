@@ -1,4 +1,9 @@
-# Temizlikappy Architecture & State Skill
+---
+name: riverpod-app-architecture
+description: Enforces the 3-tier Riverpod architecture, strict layer separation, and SRP.
+---
+
+# Riverpod Architecture & State Skill
 
 ## Trigger Context
 Load this skill when the user asks to create a new feature, scaffold folders, write business logic, implement state management, or structure data flow.

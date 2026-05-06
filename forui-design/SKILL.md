@@ -1,4 +1,9 @@
-# Temizlikappy UI & Design System Skill
+---
+name: forui-design
+description: Strict design system rules for forui components, styling, and responsive layout.
+---
+
+# ForUI UI & Design System Skill
 
 ## Trigger Context
 Load this skill when the user asks to build screens, create widgets, modify the user interface, or handle layouts.

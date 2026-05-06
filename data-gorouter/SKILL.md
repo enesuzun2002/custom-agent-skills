@@ -1,4 +1,9 @@
-# Temizlikappy Data, Routing & Networking Skill
+---
+name: data-gorouter
+description: Rules for GoRouter navigation, Dio networking, and Hive CE local storage.
+---
+
+# Data, Routing & Networking Skill
 
 ## Trigger Context
 Load this skill when the user asks to handle navigation, set up routes, make HTTP requests, or manage local storage configurations.
