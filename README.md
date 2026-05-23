@@ -15,8 +15,9 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 - [🧠 What is What? (The Skills Explained)](#-what-is-what-the-skills-explained)
   - [1. Riverpod App Architecture](#1-riverpod-app-architecture)
   - [2. ForUI UI & Design System](#2-forui-ui--design-system)
-  - [3. Data, Routing & Networking (GoRouter, Dio, Hive)](#3-data-routing--networking-gorouter-dio-hive)
-  - [4. Git Commit Standards](#4-git-commit-standards)
+  - [3. Material UI & Responsive Design (standard Material)](#3-material-ui--responsive-design-standard-material)
+  - [4. Data, Routing & Networking (GoRouter, Dio, Hive)](#4-data-routing--networking-gorouter-dio-hive)
+  - [5. Git Commit Standards](#5-git-commit-standards)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -74,7 +75,22 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 3. Data, Routing & Networking (GoRouter, Dio, Hive)
+### 3. Material UI & Responsive Design (standard Material)
+* **Directory**: [`material-design`](file:///home/emurat/Projects/flutter/custom-flutter-skills/material-design)
+* **Trigger Context**: Activated when building UI screens, creating widgets, styling components, or organizing layouts in standard Flutter projects utilizing standard Material Design 3 instead of ForUI.
+* **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
+* **Key Guidelines**:
+  - **Component Standards (Material 3)**: Requires cohesive usage of modern M3 elements over old widgets (e.g., preferring `FilledButton`/`OutlinedButton` instead of legacy raised/flat buttons, unified standard cards, structured input fields, and `SegmentedButton` filters).
+  - **No Hardcoded Styles**: Absolute prohibition of direct hex codes or colors (e.g., `Colors.red`). Colors and text styles must dynamically read theme parameters via `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`.
+  - **Responsive Constraints**:
+    - **CRITICAL**: The application must **NOT** wrap the root or the global `MaterialApp` in a `LayoutBuilder`.
+    - Screen boundaries must be configured by wrapping individual screen bodies in a `Center` and a `ConstrainedBox` with a strict `maxWidth` (e.g., `600`) to guarantee high-end aesthetics on desktop and tablet viewports.
+    - `LayoutBuilder` is reserved exclusively for local widget adaptations (e.g., switching columns to rows dynamically).
+  - **Modals**: Standardized use of `showModalBottomSheet` on mobile, but constrained with fixed max widths on desktop/tablet views to ensure elegant display dimensions.
+
+---
+
+### 4. Data, Routing & Networking (GoRouter, Dio, Hive)
 * **Directory**: [`data-gorouter`](file:///home/emurat/Projects/flutter/custom-flutter-skills/data-gorouter)
 * **Trigger Context**: Activated when handling routing/navigation, configuring HTTP requests, setting up networking interceptors, or handling local storage caching.
 * **Key Guidelines**:
@@ -87,7 +103,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 4. Git Commit Standards
+### 5. Git Commit Standards
 * **Directory**: [`git-commit-standards`](file:///home/emurat/Projects/flutter/custom-flutter-skills/git-commit-standards)
 * **Trigger Context**: Evaluated automatically when generating git commits, review changes, staging modifications, or asking the AI to draft commit messages.
 * **Core Philosophy**: Standardizes your version control timeline by mandating feature-scoped, lowercase, imperative commit messages.
@@ -122,7 +138,7 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
    ```
 3. **Follow the Prompts**:
    - Provide the path to your target Flutter project.
-   - **One-by-One Selection**: Select which of the 4 skills you want to include (press `y`/`n` for each individually). This allows you to easily install `forui-design` in one project, and skip it in another.
+   - **One-by-One Selection**: Select which of the skills you want to include (press `y`/`n` for each individually). This allows you to easily install `forui-design` in one project, and skip it in another in favor of standard `material-design`.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -148,6 +164,7 @@ To install manually:
    ```bash
    cp -r riverpod-app-architecture YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r forui-design YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r material-design YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.agents/skills/
    ```

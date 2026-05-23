@@ -18,7 +18,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "forui-design" "data-gorouter" "git-commit-standards")
+SKILLS=("riverpod-app-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -64,14 +64,21 @@ if [[ "$INC_FORUI" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("forui-design")
 fi
 
-# 3. Data, Routing & Networking (GoRouter, Dio, Hive)
+# 3. Material UI & Responsive Design (Alternative to ForUI)
+read -p "  Include Material UI & Responsive Design (standard Material)? (y/n, default: y): " INC_MATERIAL
+INC_MATERIAL="${INC_MATERIAL:-y}"
+if [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("material-design")
+fi
+
+# 4. Data, Routing & Networking (GoRouter, Dio, Hive)
 read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
 INC_DATA="${INC_DATA:-y}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
 fi
 
-# 4. Git Commit Standards
+# 5. Git Commit Standards
 read -p "  Include Git Commit Standards? (y/n, default: y): " INC_GIT
 INC_GIT="${INC_GIT:-y}"
 if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
