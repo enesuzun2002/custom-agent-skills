@@ -1,0 +1,13 @@
+{
+  "ignorePatterns": [
+    "**/.dart_tool/**",
+    "**/.pub-cache/**",
+    "**/build/**",
+    "**/ios/.symlinks/**",
+    "**/*.g.dart",
+    "**/*.freezed.dart",
+    "**/*.mocks.dart",
+    "**/pubspec.lock"
+  ],
+  "verbosity": "low"
+}

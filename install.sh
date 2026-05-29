@@ -18,7 +18,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards")
+SKILLS=("riverpod-app-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -85,6 +85,13 @@ if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
+# 6. Token Efficiency & Command Wrapping (rtk)
+read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
+INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
+if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("token-efficiency")
+fi
+
 if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
   echo -e "${YELLOW}[Warning] No skills selected. Exiting without changes.${NC}"
   exit 0
@@ -98,8 +105,9 @@ echo "  [1] .cursorrules (Cursor IDE)"
 echo "  [2] .windsurfrules (Windsurf IDE)"
 echo "  [3] .clinerules (Cline, Roo Code)"
 echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
-echo "  [5] .agents/skills/ (Antigravity IDE & Agentic Workspace)"
-read -p "Select format (1-5, default: 1): " OUT_FORMAT
+echo "  [5] .agents/skills/ (Antigravity IDE - Local Project)"
+echo "  [6] ~/.gemini/antigravity-cli/skills/ (Antigravity IDE - Global)"
+read -p "Select format (1-6, default: 1): " OUT_FORMAT
 OUT_FORMAT="${OUT_FORMAT:-1}"
 
 OUT_FILE=""
@@ -119,6 +127,9 @@ case $OUT_FORMAT in
   5)
     OUT_FILE=".agents"
     ;;
+  6)
+    OUT_FILE="global-agents"
+    ;;
   *)
     echo -e "${RED}[Error] Invalid option selected.${NC}"
     exit 1
@@ -128,7 +139,7 @@ esac
 if [ "$OUT_FORMAT" -eq 5 ]; then
   DEST_DIR="$TARGET_PATH/.agents/skills"
   mkdir -p "$DEST_DIR"
-  echo -e "\n${BLUE}Installing selected skills to Antigravity directory: $DEST_DIR...${NC}"
+  echo -e "\n${BLUE}Installing selected skills to Antigravity local directory: $DEST_DIR...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
     echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
@@ -136,6 +147,17 @@ if [ "$OUT_FORMAT" -eq 5 ]; then
     cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
+elif [ "$OUT_FORMAT" -eq 6 ]; then
+  DEST_DIR="$HOME/.gemini/antigravity-cli/skills"
+  mkdir -p "$DEST_DIR"
+  echo -e "\n${BLUE}Installing selected skills to Antigravity global directory: $DEST_DIR...${NC}"
+  
+  for skill in "${SELECTED_SKILLS[@]}"; do
+    echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
+    rm -rf "$DEST_DIR/$skill"
+    cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
+  done
+  echo -e "${GREEN}[Success] Skills successfully installed globally into $DEST_DIR!${NC}"
 else
   DEST_PATH="$TARGET_PATH/$OUT_FILE"
   DEST_DIR="$(dirname "$DEST_PATH")"
@@ -217,4 +239,27 @@ EOF
   fi
 fi
 
-echo -e "\n${GREEN}${BOLD}Setup completed successfully! Happy Fluttering!${NC}\n"
+# 5. Optional: Lock Down Global Exclusions for Antigravity IDE
+echo -e "${BOLD}5. Antigravity IDE Global Exclusions${NC}"
+read -p "Would you like to configure global ignore patterns in ~/.gemini/antigravity-cli/settings.json? (y/n, default: y): " CONF_EXCLUSIONS
+CONF_EXCLUSIONS="${CONF_EXCLUSIONS:-y}"
+
+if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
+  CONFIG_DIR="$HOME/.gemini/antigravity-cli"
+  CONFIG_FILE="$CONFIG_DIR/settings.json"
+  echo -e "${BLUE}Configuring global exclusions in $CONFIG_FILE...${NC}"
+  
+  # Ensure the directory exists
+  mkdir -p "$CONFIG_DIR"
+  
+  # Copy the config file directly from repository
+  if cp "$SCRIPT_DIR/antigravity-settings.json" "$CONFIG_FILE"; then
+    echo -e "${GREEN}[Success] Global exclusions configured successfully!${NC}"
+  else
+    echo -e "${RED}[Error] Failed to copy global exclusions file to $CONFIG_FILE${NC}"
+  fi
+fi
+
+echo ""
+echo -e "${GREEN}${BOLD}Setup completed successfully! Happy Fluttering!${NC}"
+
