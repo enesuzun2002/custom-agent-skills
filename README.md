@@ -14,10 +14,11 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 
 - [🧠 What is What? (The Skills Explained)](#-what-is-what-the-skills-explained)
   - [1. Riverpod App Architecture](#1-riverpod-app-architecture)
-  - [2. ForUI UI & Design System](#2-forui-ui--design-system)
-  - [3. Material UI & Responsive Design (standard Material)](#3-material-ui--responsive-design-standard-material)
-  - [4. Data, Routing & Networking (GoRouter, Dio, Hive)](#4-data-routing--networking-gorouter-dio-hive)
-  - [5. Git Commit Standards](#5-git-commit-standards)
+  - [2. GetX & ModelHelper Architecture](#2-getx--modelhelper-architecture)
+  - [3. ForUI UI & Design System](#3-forui-ui--design-system)
+  - [4. Material UI & Responsive Design (standard Material)](#4-material-ui--responsive-design-standard-material)
+  - [5. Data, Routing & Networking (GoRouter, Dio, Hive)](#5-data-routing--networking-gorouter-dio-hive)
+  - [6. Git Commit Standards](#6-git-commit-standards)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -53,7 +54,24 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 2. ForUI UI & Design System
+### 2. GetX & ModelHelper Architecture
+* **Directory**: [`getx-modelhelper-architecture`](file:///home/emurat/Projects/flutter/custom-flutter-skills/getx-modelhelper-architecture)
+* **Trigger Context**: Activated when creating a new feature, scaffolding folders, writing business logic, implementing state management, or structuring data flow inside a GetX and ModelHelper project.
+* **Core Philosophy**: Enforces a strict 3-tier architecture separating the View, Controller (GetX), and Model/Database layers, with structured syncing managed by ModelHelper collections.
+* **Key Guidelines**:
+  - **Feature-First Structure**: All files grouped by feature in `lib/product/features/<feature_name>/` containing strictly separated `business_logic/`, `screens/`, `widgets/`, and `utils/` directories.
+  - **Strict Layer Separation**:
+    - **View Layer**: `screens/` and `widgets/` must never contain core business logic or direct database/Firebase calls.
+    - **Business Logic Layer**: Pure Dart/GetX controller logic. Imports of heavy UI libraries (`material.dart`, `forui.dart`) are strictly forbidden.
+  - **Data Flow (The 3 Tiers)**:
+    1. *Database Layer*: Caching and Firestore syncing via `DbService` & `ModelHelper<T extends DatabaseModel>` managed globally by `AppController`.
+    2. *Controller Layer*: Feature-specific GetX Controllers that reference ModelHelper collections and call `awaitDataInitialization()` on init.
+    3. *Model Layer*: Serializable entities implementing `DatabaseModel` with standard `toMap()`, `fromMap()`, and `copyWith()` methods.
+  - **Reuse Focus Core**: Avoid reinventing utilities already provided by `focus_core` (e.g. `ModelHelper`, `DbService`, `MySnackBar`, `MyLogger`, `ModernFormLayout`).
+
+---
+
+### 3. ForUI UI & Design System
 * **Directory**: [`forui-design`](file:///home/emurat/Projects/flutter/custom-flutter-skills/forui-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, modifying page themes, or defining layouts.
 * **Core Philosophy**: Implements strict constraints and mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
@@ -75,7 +93,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 3. Material UI & Responsive Design (standard Material)
+### 4. Material UI & Responsive Design (standard Material)
 * **Directory**: [`material-design`](file:///home/emurat/Projects/flutter/custom-flutter-skills/material-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, styling components, or organizing layouts in standard Flutter projects utilizing standard Material Design 3 instead of ForUI.
 * **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
@@ -90,7 +108,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 4. Data, Routing & Networking (GoRouter, Dio, Hive)
+### 5. Data, Routing & Networking (GoRouter, Dio, Hive)
 * **Directory**: [`data-gorouter`](file:///home/emurat/Projects/flutter/custom-flutter-skills/data-gorouter)
 * **Trigger Context**: Activated when handling routing/navigation, configuring HTTP requests, setting up networking interceptors, or handling local storage caching.
 * **Key Guidelines**:
@@ -103,7 +121,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 5. Git Commit Standards
+### 6. Git Commit Standards
 * **Directory**: [`git-commit-standards`](file:///home/emurat/Projects/flutter/custom-flutter-skills/git-commit-standards)
 * **Trigger Context**: Evaluated automatically when generating git commits, review changes, staging modifications, or asking the AI to draft commit messages.
 * **Core Philosophy**: Standardizes your version control timeline by mandating feature-scoped, lowercase, imperative commit messages.
@@ -163,6 +181,7 @@ To install manually:
 2. Copy the individual skill directories directly into the `.agents/skills/` directory:
    ```bash
    cp -r riverpod-app-architecture YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r getx-modelhelper-architecture YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r forui-design YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r material-design YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.agents/skills/

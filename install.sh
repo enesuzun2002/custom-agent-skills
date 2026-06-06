@@ -18,7 +18,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -57,35 +57,42 @@ if [[ "$INC_RIVERPOD" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("riverpod-app-architecture")
 fi
 
-# 2. ForUI UI & Design System
+# 2. GetX & ModelHelper Architecture
+read -p "  Include GetX & ModelHelper Architecture? (y/n, default: y): " INC_GETX
+INC_GETX="${INC_GETX:-y}"
+if [[ "$INC_GETX" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("getx-modelhelper-architecture")
+fi
+
+# 3. ForUI UI & Design System
 read -p "  Include ForUI UI & Design System? (y/n, default: y): " INC_FORUI
 INC_FORUI="${INC_FORUI:-y}"
 if [[ "$INC_FORUI" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("forui-design")
 fi
 
-# 3. Material UI & Responsive Design (Alternative to ForUI)
+# 4. Material UI & Responsive Design (standard Material)
 read -p "  Include Material UI & Responsive Design (standard Material)? (y/n, default: y): " INC_MATERIAL
 INC_MATERIAL="${INC_MATERIAL:-y}"
 if [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("material-design")
 fi
 
-# 4. Data, Routing & Networking (GoRouter, Dio, Hive)
+# 5. Data, Routing & Networking (GoRouter, Dio, Hive)
 read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
 INC_DATA="${INC_DATA:-y}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
 fi
 
-# 5. Git Commit Standards
+# 6. Git Commit Standards
 read -p "  Include Git Commit Standards? (y/n, default: y): " INC_GIT
 INC_GIT="${INC_GIT:-y}"
 if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
-# 6. Token Efficiency & Command Wrapping (rtk)
+# 7. Token Efficiency & Command Wrapping (rtk)
 read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
