@@ -162,7 +162,8 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
      - `3` ➡️ **Cline / Roo Code** (`.clinerules` file)
      - `4` ➡️ **GitHub Copilot** (`.github/copilot-instructions.md` file)
-     - `5` ➡️ **Antigravity & Agentic Workspaces** (`.agents/skills/` folder installation)
+     - `5` ➡️ **Antigravity & Agentic Workspaces** (local `.agents/skills/` folder)
+     - `6` ➡️ **Antigravity CLI & IDE** (global `~/.gemini/config/skills/` directory)
    - Choose whether to automatically install a **local Git commit validator hook** to enforce the git-commit-standards rules on your system.
 
 ---

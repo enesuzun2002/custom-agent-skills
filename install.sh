@@ -113,7 +113,7 @@ echo "  [2] .windsurfrules (Windsurf IDE)"
 echo "  [3] .clinerules (Cline, Roo Code)"
 echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
 echo "  [5] .agents/skills/ (Antigravity IDE - Local Project)"
-echo "  [6] ~/.gemini/antigravity-cli/skills/ (Antigravity IDE - Global)"
+echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
 read -p "Select format (1-6, default: 1): " OUT_FORMAT
 OUT_FORMAT="${OUT_FORMAT:-1}"
 
@@ -155,16 +155,19 @@ if [ "$OUT_FORMAT" -eq 5 ]; then
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
 elif [ "$OUT_FORMAT" -eq 6 ]; then
-  DEST_DIR="$HOME/.gemini/antigravity-cli/skills"
-  mkdir -p "$DEST_DIR"
-  echo -e "\n${BLUE}Installing selected skills to Antigravity global directory: $DEST_DIR...${NC}"
+  DEST_DIR_CONFIG="$HOME/.gemini/config/skills"
+  
+  mkdir -p "$DEST_DIR_CONFIG"
+  
+  echo -e "\n${BLUE}Installing selected skills to Antigravity global directory...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
-    echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
-    rm -rf "$DEST_DIR/$skill"
-    cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
+    echo -e "${GREEN}Copying $skill to global config directory...${NC}"
+    rm -rf "$DEST_DIR_CONFIG/$skill"
+    
+    cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
   done
-  echo -e "${GREEN}[Success] Skills successfully installed globally into $DEST_DIR!${NC}"
+  echo -e "${GREEN}[Success] Skills successfully installed globally! int $DEST_DIR_CONFIG!${NC}"
 else
   DEST_PATH="$TARGET_PATH/$OUT_FILE"
   DEST_DIR="$(dirname "$DEST_PATH")"
