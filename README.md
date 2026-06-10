@@ -19,6 +19,8 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [4. Material UI & Responsive Design (standard Material)](#4-material-ui--responsive-design-standard-material)
   - [5. Data, Routing & Networking (GoRouter, Dio, Hive)](#5-data-routing--networking-gorouter-dio-hive)
   - [6. Git Commit Standards](#6-git-commit-standards)
+  - [7. Token Efficiency & Command Wrapping](#7-token-efficiency--command-wrapping)
+  - [8. Andrej Karpathy's AI Coding Guidelines](#8-andrej-karpathy-s-ai-coding-guidelines)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -141,6 +143,30 @@ Each directory in this repository represents a discrete, specialized skill desig
   - ✅ `core: upgrade dio client interceptors`
   - ❌ `feat(auth): Add biometric login` (Uses conventional tag, uppercase, and parentheses)
   - ❌ `worker-profile: fixed bug` (Uses past tense)
+
+---
+
+### 7. Token Efficiency & Command Wrapping
+* **Directory**: [`token-efficiency`](file:///home/emurat/Projects/flutter/custom-flutter-skills/token-efficiency)
+* **Trigger Context**: Activated globally to minimize conversational bloat and optimize the token footprint of interactions.
+* **Core Philosophy**: Enforces direct, high-density code generation, prohibits recursive/wasteful scanning, and mandates wrapping terminal commands using the locally available `rtk` binary proxy.
+* **Key Guidelines**:
+  - **Terminal Wrapper**: All workspace commands must be executed via `rtk` (e.g., `rtk flutter pub get`, `rtk git status`). Naked commands are forbidden.
+  - **Conversational Minimization**: Keep responses clean and compact. Skip general boilerplate and generic programming/lifecycle explanations.
+  - **Avoid Code-Gen Scans**: Do not read or scan generated code files (`*.g.dart`, `*.freezed.dart`, `*.mocks.dart`) to prevent token window saturation.
+  - **Aggressive Localization**: Keep edits extremely localized, modifying only the specific lines or blocks that require changes.
+
+---
+
+### 8. Andrej Karpathy's AI Coding Guidelines
+* **Directory**: [`karpathy-guidelines`](file:///home/emurat/Projects/flutter/custom-flutter-skills/karpathy-guidelines)
+* **Trigger Context**: Evaluated globally to reduce common LLM coding mistakes and enforce strict software development rigor.
+* **Core Philosophy**: Introduces behavioral constraints (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) to ensure caution, minimal changes, and testing rigor.
+* **Key Guidelines**:
+  - **Think Before Coding**: State assumptions explicitly before implementing. Pause and ask for clarification if instructions are ambiguous.
+  - **Simplicity First**: Write the minimum amount of code to solve the problem; avoid speculative features or unnecessary abstractions.
+  - **Surgical Changes**: Touch only the files and lines that you must. Match the surrounding file's style exactly and avoid unrelated cleanups.
+  - **Goal-Driven Execution**: Define verifiable success criteria first (e.g. writing a test that reproduces the bug, then making it pass) and verify outputs iteratively.
 
 ---
 

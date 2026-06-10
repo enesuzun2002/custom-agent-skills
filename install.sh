@@ -18,7 +18,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -97,6 +97,13 @@ read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): "
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("token-efficiency")
+fi
+
+# 8. Karpathy Guidelines
+read -p "  Include Andrej Karpathy's AI Coding Guidelines? (y/n, default: y): " INC_KARPATHY
+INC_KARPATHY="${INC_KARPATHY:-y}"
+if [[ "$INC_KARPATHY" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("karpathy-guidelines")
 fi
 
 if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
