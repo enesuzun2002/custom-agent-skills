@@ -190,8 +190,10 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
      - `4` ➡️ **GitHub Copilot** (`.github/copilot-instructions.md` file)
      - `5` ➡️ **Antigravity & Agentic Workspaces** (local `.agents/skills/` folder)
      - `6` ➡️ **Antigravity CLI & IDE** (global `~/.gemini/config/skills/` directory)
-     - `7` ➡️ **OpenCode** (`AGENTS.md` file)
-     - `8` ➡️ **Claude Code** (`CLAUDE.md` file)
+     - `7` ➡️ **Claude Code & OpenCode** (local `.claude/skills/` folder)
+     - `8` ➡️ **Claude Code & OpenCode** (global `~/.claude/skills/` directory)
+     - `9` ➡️ **OpenCode** (compiled `AGENTS.md` file)
+     - `10` ➡️ **Claude Code** (compiled `CLAUDE.md` file)
    - Choose whether to automatically install a **local Git commit validator hook** to enforce the git-commit-standards rules on your system.
 
 ---
@@ -216,7 +218,24 @@ To install manually:
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
-3. Antigravity will automatically index these skill directories and activate them when matching their specified file/folder trigger contexts.
+#### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
+Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
+To install manually:
+1. Create the `.claude/skills/` directory inside your target project root:
+   ```bash
+   mkdir -p YOUR_FLUTTER_PROJECT/.claude/skills
+   ```
+2. Copy the individual skill directories directly into the `.claude/skills/` directory:
+   ```bash
+   cp -r riverpod-app-architecture YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r getx-modelhelper-architecture YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r forui-design YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r material-design YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r data-gorouter YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r token-efficiency YOUR_FLUTTER_PROJECT/.claude/skills/
+   ```
+3. The agents will automatically discover these skills and load them on demand.
 
 #### Cursor IDE (`.cursorrules`)
 To load rules globally in your workspace for **Cursor**:

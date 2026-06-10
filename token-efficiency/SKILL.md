@@ -1,5 +1,5 @@
 ---
-name: token-efficiency-and-rtk-executor
+name: token-efficiency
 description: MANDATORY. Applies globally. Minimize conversational bloat, ensure extreme token efficiency, and wrap terminal commands with rtk.
 ---
 

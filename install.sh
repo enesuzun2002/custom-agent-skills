@@ -124,9 +124,11 @@ echo "  [3] .clinerules (Cline, Roo Code)"
 echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
 echo "  [5] .agents/skills/ (Antigravity IDE - Local Project)"
 echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
-echo "  [7] AGENTS.md (OpenCode)"
-echo "  [8] CLAUDE.md (Claude Code)"
-read -p "Select format (1-8, default: 1): " OUT_FORMAT
+echo "  [7] .claude/skills/ (Claude Code & OpenCode - Local Project)"
+echo "  [8] ~/.claude/skills/ (Claude Code & OpenCode - Global)"
+echo "  [9] AGENTS.md (OpenCode)"
+echo "  [10] CLAUDE.md (Claude Code)"
+read -p "Select format (1-10, default: 1): " OUT_FORMAT
 OUT_FORMAT="${OUT_FORMAT:-1}"
 
 OUT_FILE=""
@@ -150,9 +152,15 @@ case $OUT_FORMAT in
     OUT_FILE="global-agents"
     ;;
   7)
-    OUT_FILE="AGENTS.md"
+    OUT_FILE=".claude"
     ;;
   8)
+    OUT_FILE="global-claude"
+    ;;
+  9)
+    OUT_FILE="AGENTS.md"
+    ;;
+  10)
     OUT_FILE="CLAUDE.md"
     ;;
   *)
@@ -161,10 +169,16 @@ case $OUT_FORMAT in
     ;;
 esac
 
-if [ "$OUT_FORMAT" -eq 5 ]; then
-  DEST_DIR="$TARGET_PATH/.agents/skills"
+if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
+  if [ "$OUT_FORMAT" -eq 5 ]; then
+    DEST_DIR="$TARGET_PATH/.agents/skills"
+    AGENT_NAME="Antigravity"
+  else
+    DEST_DIR="$TARGET_PATH/.claude/skills"
+    AGENT_NAME="Claude Code & OpenCode"
+  fi
   mkdir -p "$DEST_DIR"
-  echo -e "\n${BLUE}Installing selected skills to Antigravity local directory: $DEST_DIR...${NC}"
+  echo -e "\n${BLUE}Installing selected skills to $AGENT_NAME local directory: $DEST_DIR...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
     if [ "$skill" = "karpathy-guidelines" ]; then
@@ -183,12 +197,18 @@ if [ "$OUT_FORMAT" -eq 5 ]; then
     fi
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
-elif [ "$OUT_FORMAT" -eq 6 ]; then
-  DEST_DIR_CONFIG="$HOME/.gemini/config/skills"
+elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
+  if [ "$OUT_FORMAT" -eq 6 ]; then
+    DEST_DIR_CONFIG="$HOME/.gemini/config/skills"
+    AGENT_NAME="Antigravity"
+  else
+    DEST_DIR_CONFIG="$HOME/.claude/skills"
+    AGENT_NAME="Claude Code & OpenCode"
+  fi
   
   mkdir -p "$DEST_DIR_CONFIG"
   
-  echo -e "\n${BLUE}Installing selected skills to Antigravity global directory...${NC}"
+  echo -e "\n${BLUE}Installing selected skills to $AGENT_NAME global directory...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
     if [ "$skill" = "karpathy-guidelines" ]; then
@@ -206,7 +226,7 @@ elif [ "$OUT_FORMAT" -eq 6 ]; then
       cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
     fi
   done
-  echo -e "${GREEN}[Success] Skills successfully installed globally! int $DEST_DIR_CONFIG!${NC}"
+  echo -e "${GREEN}[Success] Skills successfully installed globally into $DEST_DIR_CONFIG!${NC}"
 else
   DEST_PATH="$TARGET_PATH/$OUT_FILE"
   DEST_DIR="$(dirname "$DEST_PATH")"
