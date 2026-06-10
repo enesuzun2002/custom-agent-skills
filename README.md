@@ -159,7 +159,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 8. Andrej Karpathy's AI Coding Guidelines
-* **Directory**: [`karpathy-guidelines`](file:///home/emurat/Projects/flutter/custom-flutter-skills/karpathy-guidelines)
+* **Source**: [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (Downloaded dynamically)
 * **Trigger Context**: Evaluated globally to reduce common LLM coding mistakes and enforce strict software development rigor.
 * **Core Philosophy**: Introduces behavioral constraints (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) to ensure caution, minimal changes, and testing rigor.
 * **Key Guidelines**:
@@ -262,6 +262,10 @@ To guide **Claude Code**:
    touch CLAUDE.md
    ```
 3. Claude Code will load the rules from this file.
+
+> [!TIP]
+> You can download the public Karpathy guidelines file directly to your workspace using:
+> `curl -o CLAUDE.md https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md`
 
 ---
 

@@ -20,6 +20,9 @@ echo ""
 # Verify we have the skills directories
 SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines")
 for skill in "${SKILLS[@]}"; do
+  if [ "$skill" = "karpathy-guidelines" ]; then
+    continue # Dynamic download, doesn't need to exist locally
+  fi
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
     exit 1
@@ -164,9 +167,20 @@ if [ "$OUT_FORMAT" -eq 5 ]; then
   echo -e "\n${BLUE}Installing selected skills to Antigravity local directory: $DEST_DIR...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
-    echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
-    rm -rf "$DEST_DIR/$skill"
-    cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
+    if [ "$skill" = "karpathy-guidelines" ]; then
+      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
+      mkdir -p "$DEST_DIR/$skill"
+      echo -e "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n" > "$DEST_DIR/$skill/SKILL.md"
+      if command -v curl &>/dev/null; then
+        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR/$skill/SKILL.md"
+      else
+        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR/$skill/SKILL.md"
+      fi
+    else
+      echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
+      rm -rf "$DEST_DIR/$skill"
+      cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
+    fi
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
 elif [ "$OUT_FORMAT" -eq 6 ]; then
@@ -177,10 +191,20 @@ elif [ "$OUT_FORMAT" -eq 6 ]; then
   echo -e "\n${BLUE}Installing selected skills to Antigravity global directory...${NC}"
   
   for skill in "${SELECTED_SKILLS[@]}"; do
-    echo -e "${GREEN}Copying $skill to global config directory...${NC}"
-    rm -rf "$DEST_DIR_CONFIG/$skill"
-    
-    cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
+    if [ "$skill" = "karpathy-guidelines" ]; then
+      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
+      mkdir -p "$DEST_DIR_CONFIG/$skill"
+      echo -e "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n" > "$DEST_DIR_CONFIG/$skill/SKILL.md"
+      if command -v curl &>/dev/null; then
+        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR_CONFIG/$skill/SKILL.md"
+      else
+        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR_CONFIG/$skill/SKILL.md"
+      fi
+    else
+      echo -e "${GREEN}Copying $skill to global config directory...${NC}"
+      rm -rf "$DEST_DIR_CONFIG/$skill"
+      cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
+    fi
   done
   echo -e "${GREEN}[Success] Skills successfully installed globally! int $DEST_DIR_CONFIG!${NC}"
 else
@@ -199,11 +223,23 @@ else
   echo -e "# Enforcing project design, routing, architecture and commit standards\n" >> "$DEST_PATH"
 
   for skill in "${SELECTED_SKILLS[@]}"; do
-    SKILL_FILE="$SCRIPT_DIR/$skill/SKILL.md"
-    echo -e "${GREEN}Adding $skill...${NC}"
-    echo -e "\n---" >> "$DEST_PATH"
-    cat "$SKILL_FILE" >> "$DEST_PATH"
-    echo -e "\n" >> "$DEST_PATH"
+    if [ "$skill" = "karpathy-guidelines" ]; then
+      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
+      echo -e "\n---" >> "$DEST_PATH"
+      echo -e "# Andrej Karpathy's AI Coding Guidelines\n" >> "$DEST_PATH"
+      if command -v curl &>/dev/null; then
+        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_PATH"
+      else
+        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_PATH"
+      fi
+      echo -e "\n" >> "$DEST_PATH"
+    else
+      SKILL_FILE="$SCRIPT_DIR/$skill/SKILL.md"
+      echo -e "${GREEN}Adding $skill...${NC}"
+      echo -e "\n---" >> "$DEST_PATH"
+      cat "$SKILL_FILE" >> "$DEST_PATH"
+      echo -e "\n" >> "$DEST_PATH"
+    fi
   done
 
   echo -e "${GREEN}[Success] Skills successfully bundled and written to $DEST_PATH!${NC}"
