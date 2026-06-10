@@ -164,6 +164,8 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
      - `4` ➡️ **GitHub Copilot** (`.github/copilot-instructions.md` file)
      - `5` ➡️ **Antigravity & Agentic Workspaces** (local `.agents/skills/` folder)
      - `6` ➡️ **Antigravity CLI & IDE** (global `~/.gemini/config/skills/` directory)
+     - `7` ➡️ **OpenCode** (`AGENTS.md` file)
+     - `8` ➡️ **Claude Code** (`CLAUDE.md` file)
    - Choose whether to automatically install a **local Git commit validator hook** to enforce the git-commit-standards rules on your system.
 
 ---
@@ -216,6 +218,24 @@ To customize **GitHub Copilot** behavior:
    mkdir -p .github && touch .github/copilot-instructions.md
    ```
 3. Concatenate and save your custom skills into `.github/copilot-instructions.md`.
+
+#### OpenCode (`AGENTS.md`)
+To guide **OpenCode**:
+1. Concatenate the desired `SKILL.md` files.
+2. Save them to an `AGENTS.md` file in the root of your project directory:
+   ```bash
+   touch AGENTS.md
+   ```
+3. OpenCode will automatically load the rules from this file.
+
+#### Claude Code (`CLAUDE.md`)
+To guide **Claude Code**:
+1. Concatenate the desired `SKILL.md` files.
+2. Save them to a `CLAUDE.md` file in the root of your project directory:
+   ```bash
+   touch CLAUDE.md
+   ```
+3. Claude Code will load the rules from this file.
 
 ---
 

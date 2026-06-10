@@ -114,7 +114,9 @@ echo "  [3] .clinerules (Cline, Roo Code)"
 echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
 echo "  [5] .agents/skills/ (Antigravity IDE - Local Project)"
 echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
-read -p "Select format (1-6, default: 1): " OUT_FORMAT
+echo "  [7] AGENTS.md (OpenCode)"
+echo "  [8] CLAUDE.md (Claude Code)"
+read -p "Select format (1-8, default: 1): " OUT_FORMAT
 OUT_FORMAT="${OUT_FORMAT:-1}"
 
 OUT_FILE=""
@@ -136,6 +138,12 @@ case $OUT_FORMAT in
     ;;
   6)
     OUT_FILE="global-agents"
+    ;;
+  7)
+    OUT_FILE="AGENTS.md"
+    ;;
+  8)
+    OUT_FILE="CLAUDE.md"
     ;;
   *)
     echo -e "${RED}[Error] Invalid option selected.${NC}"
