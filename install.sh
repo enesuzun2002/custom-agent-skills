@@ -270,63 +270,9 @@ else
   echo -e "${GREEN}[Success] Skills successfully bundled and written to $DEST_PATH!${NC}"
 fi
 
-echo ""
 
-# 4. Optional: Install Git Commit Hook
-if [[ " ${SELECTED_SKILLS[*]} " == *" git-commit-standards "* ]]; then
-  echo -e "${BOLD}4. Git Commit Hook Installation${NC}"
-  read -p "Would you like to install a local Git hook in the target project to enforce lowercase, feature-scoped commit messages? (y/n, default: n): " INSTALL_HOOK
-  INSTALL_HOOK="${INSTALL_HOOK:-n}"
-  
-  if [[ "$INSTALL_HOOK" =~ ^[Yy]$ ]]; then
-    if [ ! -d "$TARGET_PATH/.git" ]; then
-      echo -e "${YELLOW}[Warning] Target path is not a Git repository. Skipping Git hook setup.${NC}"
-    else
-      HOOK_PATH="$TARGET_PATH/.git/hooks/commit-msg"
-      echo -e "${BLUE}Installing Git commit hook to $HOOK_PATH...${NC}"
-      
-      cat << 'EOF' > "$HOOK_PATH"
-#!/usr/bin/env bash
-
-# Commit message validator for custom-flutter-skills Git Commit Standards
-COMMIT_MSG_FILE="$1"
-COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
-
-# Allow merge commits, branch checkouts, or empty commits
-if [[ "$COMMIT_MSG" =~ ^Merge.* ]] || [[ "$COMMIT_MSG" =~ ^Revert.* ]] || [ -z "$COMMIT_MSG" ]; then
-  exit 0
-fi
-
-# Strict Regex: <feature-name>: <short-descriptive-imperative-action>
-# Must be all lowercase, starting with a scope, followed by colon, space, then action
-# Must not start with feat/fix/chore/docs/test/refactor etc. in conventional style
-# Format check: scope must be lowercase, description must be lowercase
-PATTERN="^[a-z0-9_-]+: [a-z0-9_ -]+$"
-
-if [[ ! "$COMMIT_MSG" =~ $PATTERN ]]; then
-  echo -e "\033[0;31m[Error] Commit message does not meet the Git Commit Standards!\033[0m"
-  echo -e "Your message: \033[1m$COMMIT_MSG\033[0m"
-  echo -e "Expected format: \033[0;32m<feature-name>: <short-descriptive-imperative-action>\033[0m"
-  echo -e "Casing rule: \033[0;33mEverything must be completely LOWERCASE.\033[0m"
-  echo -e "Verb rule: \033[0;33mUse lowercase imperative verbs (e.g. 'add support', not 'added support').\033[0m"
-  echo -e "Conventional commit prefixes (feat:, fix:, chore:, docs:) are \033[0;31mstrictly forbidden\033[0m."
-  echo ""
-  echo -e "Examples of CORRECT messages:"
-  echo -e "  - \033[0;32mauthentication: add biometric login support\033[0m"
-  echo -e "  - \033[0;32mworker-profile: fix availability calculation overlap\033[0m"
-  echo -e "  - \033[0;32mcore: upgrade dio client interceptors\033[0m"
-  exit 1
-fi
-EOF
-      
-      chmod +x "$HOOK_PATH"
-      echo -e "${GREEN}[Success] Git hook installed at $HOOK_PATH! Your commits will now be validated automatically.${NC}"
-    fi
-  fi
-fi
-
-# 5. Optional: Lock Down Global Exclusions for Antigravity IDE
-echo -e "${BOLD}5. Antigravity IDE Global Exclusions${NC}"
+# 4. Optional: Lock Down Global Exclusions for Antigravity IDE
+echo -e "${BOLD}4. Antigravity IDE Global Exclusions${NC}"
 read -p "Would you like to configure global ignore patterns in ~/.gemini/antigravity-cli/settings.json? (y/n, default: y): " CONF_EXCLUSIONS
 CONF_EXCLUSIONS="${CONF_EXCLUSIONS:-y}"
 

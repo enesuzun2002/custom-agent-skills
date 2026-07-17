@@ -286,52 +286,6 @@ To guide **Claude Code**:
 > You can download the public Karpathy guidelines file directly to your workspace using:
 > `curl -o CLAUDE.md https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md`
 
----
-
-## 🛡️ Git Commit Hook Validation
-
-If you bundle the **Git Commit Standards** skill, we recommend adding our local Git client-side validation hook to ensure your entire team (and all automated agents) strictly adhere to lowercase, feature-scoped commit messages.
-
-### Quick Setup
-
-If you didn't use the automatic installer to configure this, you can activate the git validation hook manually:
-
-1. Create a new hook file in your target project:
-   ```bash
-   touch YOUR_FLUTTER_PROJECT/.git/hooks/commit-msg
-   ```
-2. Paste the following bash validator code into it:
-   ```bash
-   #!/usr/bin/env bash
-
-   COMMIT_MSG_FILE="$1"
-   COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
-
-   # Skip merge/revert/empty messages
-   if [[ "$COMMIT_MSG" =~ ^Merge.* ]] || [[ "$COMMIT_MSG" =~ ^Revert.* ]] || [ -z "$COMMIT_MSG" ]; then
-     exit 0
-   fi
-
-   # Validate format: <feature-name>: <short-descriptive-imperative-action> in lowercase
-   PATTERN="^[a-z0-9_-]+: [a-z0-9_ -]+$"
-
-   if [[ ! "$COMMIT_MSG" =~ $PATTERN ]]; then
-     echo -e "\033[0;31m[Error] Commit message does not meet the Git Commit Standards!\033[0m"
-     echo -e "Your message: \033[1m$COMMIT_MSG\033[0m"
-     echo -e "Expected format: \033[0;32m<feature-name>: <short-descriptive-imperative-action>\033[0m"
-     echo -e "Casing rule: \033[0;33mEverything must be completely LOWERCASE.\033[0m"
-     echo -e "Verb rule: \033[0;33mUse lowercase imperative verbs (e.g. 'add support', not 'added support').\033[0m"
-     echo -e "Conventional commit prefixes (feat:, fix:, chore:, docs:) are \033[0;31mstrictly forbidden\033[0m."
-     echo ""
-     exit 1
-   fi
-   ```
-3. Make the hook file executable:
-   ```bash
-   chmod +x YOUR_FLUTTER_PROJECT/.git/hooks/commit-msg
-   ```
-
-Now, any time a commit is generated via CLI, IDE, or AI Agent, the git hook will inspect the message and abort the operation with an error code if the message fails to meet standard guidelines.
 
 ---
 
