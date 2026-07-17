@@ -9,6 +9,11 @@ YELLOW='\033[1;33m'
 BOLD='\033[1m'
 NC='\033[0m' # No Color
 
+# Enforce script is run under Bash to prevent incompatible behavior (like read -p in zsh/sh)
+if [ -z "$BASH_VERSION" ]; then
+  exec bash "$0" "$@"
+fi
+
 # Determine root of the custom-flutter-skills directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 
@@ -184,7 +189,7 @@ if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
     if [ "$skill" = "karpathy-guidelines" ]; then
       echo -e "${GREEN}Downloading $skill from public repo...${NC}"
       mkdir -p "$DEST_DIR/$skill"
-      echo -e "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n" > "$DEST_DIR/$skill/SKILL.md"
+      printf -- "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n\n" > "$DEST_DIR/$skill/SKILL.md"
       if command -v curl &>/dev/null; then
         curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR/$skill/SKILL.md"
       else
@@ -193,7 +198,7 @@ if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
     else
       echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
       rm -rf "$DEST_DIR/$skill"
-      cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR/"
+      cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR/"
     fi
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
@@ -214,7 +219,7 @@ elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
     if [ "$skill" = "karpathy-guidelines" ]; then
       echo -e "${GREEN}Downloading $skill from public repo...${NC}"
       mkdir -p "$DEST_DIR_CONFIG/$skill"
-      echo -e "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n" > "$DEST_DIR_CONFIG/$skill/SKILL.md"
+      printf -- "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n\n" > "$DEST_DIR_CONFIG/$skill/SKILL.md"
       if command -v curl &>/dev/null; then
         curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR_CONFIG/$skill/SKILL.md"
       else
@@ -223,7 +228,7 @@ elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
     else
       echo -e "${GREEN}Copying $skill to global config directory...${NC}"
       rm -rf "$DEST_DIR_CONFIG/$skill"
-      cp -r "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
+      cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
     fi
   done
   echo -e "${GREEN}[Success] Skills successfully installed globally into $DEST_DIR_CONFIG!${NC}"
@@ -240,7 +245,7 @@ else
   # Start writing to destination file
   echo "# Custom Flutter AI Coding Skills" > "$DEST_PATH"
   echo "# Generated on $(date)" >> "$DEST_PATH"
-  echo -e "# Enforcing project design, routing, architecture and commit standards\n" >> "$DEST_PATH"
+  printf -- "# Enforcing project design, routing, architecture and commit standards\n\n" >> "$DEST_PATH"
 
   for skill in "${SELECTED_SKILLS[@]}"; do
     if [ "$skill" = "karpathy-guidelines" ]; then
@@ -268,7 +273,7 @@ fi
 echo ""
 
 # 4. Optional: Install Git Commit Hook
-if [[ " ${SELECTED_SKILLS[*]} " =~ " git-commit-standards " ]]; then
+if [[ " ${SELECTED_SKILLS[*]} " == *" git-commit-standards "* ]]; then
   echo -e "${BOLD}4. Git Commit Hook Installation${NC}"
   read -p "Would you like to install a local Git hook in the target project to enforce lowercase, feature-scoped commit messages? (y/n, default: n): " INSTALL_HOOK
   INSTALL_HOOK="${INSTALL_HOOK:-n}"
