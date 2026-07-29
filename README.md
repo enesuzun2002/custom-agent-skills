@@ -21,6 +21,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [6. Git Commit Standards](#6-git-commit-standards)
   - [7. Token Efficiency & Command Wrapping](#7-token-efficiency--command-wrapping)
   - [8. Andrej Karpathy's AI Coding Guidelines](#8-andrej-karpathy-s-ai-coding-guidelines)
+  - [9. Flutter Hooks & Hooks Riverpod](#9-flutter-hooks--hooks-riverpod)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -170,6 +171,17 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 9. Flutter Hooks & Hooks Riverpod
+* **Directory**: [`flutter-hooks`](file:///home/emurat/Projects/flutter/custom-flutter-skills/flutter-hooks)
+* **Trigger Context**: Activated when writing/modifying local widget states, implementing controllers, using hooks, or integrating hooks with global state management.
+* **Core Philosophy**: Promotes the use of Flutter Hooks to eliminate standard `StatefulWidget` lifecycle boilerplate, and leverages `hooks_riverpod` (specifically `HookConsumerWidget`) if Riverpod state management is present in the workspace.
+* **Key Guidelines**:
+  - **Rules of Hooks**: Only call hooks directly at the top level of the `build` method (never inside loops, conditions, or helper callbacks).
+  - **Widget Controllers**: Replace manual lifecycle-managed objects with standard hook implementations like `useTextEditingController`, `useAnimationController`, and `useFocusNode`.
+  - **Riverpod Integration**: If Riverpod is installed, extend `HookConsumerWidget` (instead of `ConsumerWidget` or `HookWidget`) to seamlessly use both hooks and providers.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -217,6 +229,7 @@ To install manually:
    cp -r material-design YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
 #### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
 Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
@@ -234,6 +247,7 @@ To install manually:
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r token-efficiency YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 

@@ -23,7 +23,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines" "flutter-hooks")
 for skill in "${SKILLS[@]}"; do
   if [ "$skill" = "karpathy-guidelines" ]; then
     continue # Dynamic download, doesn't need to exist locally
@@ -112,6 +112,13 @@ read -p "  Include Andrej Karpathy's AI Coding Guidelines? (y/n, default: y): " 
 INC_KARPATHY="${INC_KARPATHY:-y}"
 if [[ "$INC_KARPATHY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("karpathy-guidelines")
+fi
+
+# 9. Flutter Hooks
+read -p "  Include Flutter Hooks? (y/n, default: y): " INC_HOOKS
+INC_HOOKS="${INC_HOOKS:-y}"
+if [[ "$INC_HOOKS" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-hooks")
 fi
 
 if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
@@ -293,5 +300,5 @@ if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
 fi
 
 echo ""
-echo -e "${GREEN}${BOLD}Setup completed successfully! Happy Fluttering!${NC}"
+echo -e "${GREEN}${BOLD}Setup completed successfully! Happy agentic coding!${NC}"
 
