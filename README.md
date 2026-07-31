@@ -15,13 +15,14 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 - [🧠 What is What? (The Skills Explained)](#-what-is-what-the-skills-explained)
   - [1. Riverpod App Architecture](#1-riverpod-app-architecture)
   - [2. GetX & ModelHelper Architecture](#2-getx--modelhelper-architecture)
-  - [3. ForUI UI & Design System](#3-forui-ui--design-system)
-  - [4. Material UI & Responsive Design (standard Material)](#4-material-ui--responsive-design-standard-material)
-  - [5. Data, Routing & Networking (GoRouter, Dio, Hive)](#5-data-routing--networking-gorouter-dio-hive)
-  - [6. Git Commit Standards](#6-git-commit-standards)
-  - [7. Token Efficiency & Command Wrapping](#7-token-efficiency--command-wrapping)
-  - [8. Andrej Karpathy's AI Coding Guidelines](#8-andrej-karpathy-s-ai-coding-guidelines)
-  - [9. Flutter Hooks & Hooks Riverpod](#9-flutter-hooks--hooks-riverpod)
+  - [3. Flutter Core UI Baseline](#3-flutter-core-ui-baseline)
+  - [4. ForUI UI & Design System](#4-forui-ui--design-system)
+  - [5. Material UI & Responsive Design (standard Material 3)](#5-material-ui--responsive-design-standard-material-3)
+  - [6. Data, Routing & Networking (GoRouter, Dio, Hive)](#6-data-routing--networking-gorouter-dio-hive)
+  - [7. Git Commit Standards](#7-git-commit-standards)
+  - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
+  - [9. Andrej Karpathy's AI Coding Guidelines](#9-andrej-karpathy-s-ai-coding-guidelines)
+  - [10. Flutter Hooks & Hooks Riverpod](#10-flutter-hooks--hooks-riverpod)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -40,7 +41,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 Each directory in this repository represents a discrete, specialized skill designed to govern a particular aspect of Flutter development. Below is a detailed breakdown of each skill's rules, triggers, and architectural influence.
 
 ### 1. Riverpod App Architecture
-* **Directory**: [`riverpod-app-architecture`](file:///home/emurat/Projects/flutter/custom-flutter-skills/riverpod-app-architecture)
+* **Directory**: [`riverpod-app-architecture`](file:///home/emurat/Projects/ai/custom-agent-skills/riverpod-app-architecture)
 * **Trigger Context**: Automatically loaded when creating new features, scaffolding folder structures, writing business logic, implementing state management, or designing data flows.
 * **Core Philosophy**: Enforces a strict, feature-first **3-Tier Architecture** (View ➡️ Service ➡️ Datasource) driven entirely by Riverpod dependency injection and immutable models.
 * **Key Guidelines**:
@@ -58,7 +59,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 2. GetX & ModelHelper Architecture
-* **Directory**: [`getx-modelhelper-architecture`](file:///home/emurat/Projects/flutter/custom-flutter-skills/getx-modelhelper-architecture)
+* **Directory**: [`getx-modelhelper-architecture`](file:///home/emurat/Projects/ai/custom-agent-skills/getx-modelhelper-architecture)
 * **Trigger Context**: Activated when creating a new feature, scaffolding folders, writing business logic, implementing state management, or structuring data flow inside a GetX and ModelHelper project.
 * **Core Philosophy**: Enforces a strict 3-tier architecture separating the View, Controller (GetX), and Model/Database layers, with structured syncing managed by ModelHelper collections.
 * **Key Guidelines**:
@@ -74,10 +75,26 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 3. ForUI UI & Design System
-* **Directory**: [`forui-design`](file:///home/emurat/Projects/flutter/custom-flutter-skills/forui-design)
-* **Trigger Context**: Activated when building UI screens, creating widgets, modifying page themes, or defining layouts.
-* **Core Philosophy**: Implements strict constraints and mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
+### 3. Flutter Core UI Baseline
+* **Directory**: [`flutter-core-ui`](file:///home/emurat/Projects/ai/custom-agent-skills/flutter-core-ui)
+* **Trigger Context**: Activated whenever creating or modifying Flutter UI screens, components, widgets, or layouts. Mandatory baseline requirement for all UI work (automatically bundled with `forui-design` and `material-design`).
+* **Core Philosophy**: Establishes strict framework-agnostic UI baseline constraints: zero hardcoded visual tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
+* **Key Guidelines**:
+  - **Zero Hardcoded Tokens**: Absolute prohibition of literal color constants (`Colors.red`), inline hex codes (`#FF1234`), raw numeric spacing (`EdgeInsets.all(16)`), inline typography overrides (`TextStyle(fontSize: 14)`), or ad-hoc border radii. All values must consume theme tokens or `lib/core/constants.dart`.
+  - **Responsive Layout Constraints**:
+    - **CRITICAL**: Root application or `MaterialApp` must **NOT** be wrapped in a `LayoutBuilder`.
+    - Wrap individual screen bodies in a `Center` and a `ConstrainedBox` with a max width (e.g., `maxWidth: 600`) to guarantee high-end aesthetics on desktop and tablet viewports.
+    - `LayoutBuilder` is reserved strictly for local, widget-level adaptive layout switches.
+    - Responsive sheet & dialog behavior for mobile vs wide viewports.
+  - **High Performance**: Purely reactive logic-free views, fine-grained state consumption (`ConsumerWidget`/`HookConsumerWidget`), and aggressive `const` constructor usage.
+
+---
+
+### 4. ForUI UI & Design System
+* **Directory**: [`forui-design`](file:///home/emurat/Projects/ai/custom-agent-skills/forui-design)
+* **Trigger Context**: Activated when building UI screens, creating widgets, modifying page themes, or defining layouts using the ForUI library.
+* **Prerequisite**: Requires and extends `flutter-core-ui`.
+* **Core Philosophy**: Implements strict mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
 * **Key Guidelines**:
   - **Component Replacement**: Standard Flutter Material/Cupertino widgets are forbidden if a `forui` equivalent exists:
     
@@ -89,25 +106,17 @@ Each directory in this repository represents a discrete, specialized skill desig
     | `Dialog` / `AlertDialog` | **`FDialog`** |
     | `Switch` / `Checkbox` / `Radio` | **`FSwitch`** / **`FCheckbox`** / **`FRadio`** |
     | `Divider` | **`FDivider`** |
-    
-  - **No Hardcoded Styles**: Standard color palettes (e.g., `Colors.blue`) and inline typography sizes are forbidden. Widgets must consume active theme values exclusively through tokens like `context.theme.colorScheme` and `context.theme.typography`.
-  - **Responsive Constraints**: To prevent layout stretching on tablets or web apps without root clutter, individual screens must wrap their bodies in a `Center` and a `ConstrainedBox` with a custom maximum width (e.g., `maxWidth: 600`). Raw `LayoutBuilder` usage is limited to local layout switches (like turning a `Row` into a `Column`).
-  - **Modals**: Raw `showModalBottomSheet` is forbidden; the custom utility `showResponsiveSheet` must be used.
 
 ---
 
-### 4. Material UI & Responsive Design (standard Material)
-* **Directory**: [`material-design`](file:///home/emurat/Projects/flutter/custom-flutter-skills/material-design)
+### 5. Material UI & Responsive Design (standard Material 3)
+* **Directory**: [`material-design`](file:///home/emurat/Projects/ai/custom-agent-skills/material-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, styling components, or organizing layouts in standard Flutter projects utilizing standard Material Design 3 instead of ForUI.
+* **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
 * **Key Guidelines**:
   - **Component Standards (Material 3)**: Requires cohesive usage of modern M3 elements over old widgets (e.g., preferring `FilledButton`/`OutlinedButton` instead of legacy raised/flat buttons, unified standard cards, structured input fields, and `SegmentedButton` filters).
-  - **No Hardcoded Styles**: Absolute prohibition of direct hex codes or colors (e.g., `Colors.red`). Colors and text styles must dynamically read theme parameters via `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`.
-  - **Responsive Constraints**:
-    - **CRITICAL**: The application must **NOT** wrap the root or the global `MaterialApp` in a `LayoutBuilder`.
-    - Screen boundaries must be configured by wrapping individual screen bodies in a `Center` and a `ConstrainedBox` with a strict `maxWidth` (e.g., `600`) to guarantee high-end aesthetics on desktop and tablet viewports.
-    - `LayoutBuilder` is reserved exclusively for local widget adaptations (e.g., switching columns to rows dynamically).
-  - **Modals**: Standardized use of `showModalBottomSheet` on mobile, but constrained with fixed max widths on desktop/tablet views to ensure elegant display dimensions.
+  - **Theme Accessors**: Standardized use of `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`.
 
 ---
 

@@ -23,7 +23,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines" "flutter-hooks")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines" "flutter-hooks")
 for skill in "${SKILLS[@]}"; do
   if [ "$skill" = "karpathy-guidelines" ]; then
     continue # Dynamic download, doesn't need to exist locally
@@ -72,49 +72,63 @@ if [[ "$INC_GETX" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("getx-modelhelper-architecture")
 fi
 
-# 3. ForUI UI & Design System
+# 3. Flutter Core UI Baseline
+read -p "  Include Flutter Core UI Baseline? (y/n, default: y): " INC_CORE_UI
+INC_CORE_UI="${INC_CORE_UI:-y}"
+if [[ "$INC_CORE_UI" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-core-ui")
+fi
+
+# 4. ForUI UI & Design System
 read -p "  Include ForUI UI & Design System? (y/n, default: y): " INC_FORUI
 INC_FORUI="${INC_FORUI:-y}"
 if [[ "$INC_FORUI" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("forui-design")
 fi
 
-# 4. Material UI & Responsive Design (standard Material)
+# 5. Material UI & Responsive Design (standard Material)
 read -p "  Include Material UI & Responsive Design (standard Material)? (y/n, default: y): " INC_MATERIAL
 INC_MATERIAL="${INC_MATERIAL:-y}"
 if [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("material-design")
 fi
 
-# 5. Data, Routing & Networking (GoRouter, Dio, Hive)
+# Automatically ensure flutter-core-ui baseline skill is included if forui-design or material-design is selected
+if [[ "$INC_FORUI" =~ ^[Yy]$ ]] || [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
+  if [[ ! " ${SELECTED_SKILLS[*]} " =~ " flutter-core-ui " ]]; then
+    SELECTED_SKILLS+=("flutter-core-ui")
+  fi
+fi
+
+# 6. Data, Routing & Networking (GoRouter, Dio, Hive)
 read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
 INC_DATA="${INC_DATA:-y}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
 fi
 
-# 6. Git Commit Standards
+# 7. Git Commit Standards
 read -p "  Include Git Commit Standards? (y/n, default: y): " INC_GIT
 INC_GIT="${INC_GIT:-y}"
 if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
-# 7. Token Efficiency & Command Wrapping (rtk)
+# 8. Token Efficiency & Command Wrapping (rtk)
 read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("token-efficiency")
 fi
 
-# 8. Karpathy Guidelines
+# 9. Karpathy Guidelines
 read -p "  Include Andrej Karpathy's AI Coding Guidelines? (y/n, default: y): " INC_KARPATHY
 INC_KARPATHY="${INC_KARPATHY:-y}"
 if [[ "$INC_KARPATHY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("karpathy-guidelines")
 fi
 
-# 9. Flutter Hooks
+# 10. Flutter Hooks
 read -p "  Include Flutter Hooks? (y/n, default: y): " INC_HOOKS
 INC_HOOKS="${INC_HOOKS:-y}"
 if [[ "$INC_HOOKS" =~ ^[Yy]$ ]]; then
