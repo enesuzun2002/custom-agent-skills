@@ -80,7 +80,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Trigger Context**: Activated whenever creating or modifying Flutter UI screens, components, widgets, or layouts. Mandatory baseline requirement for all UI work (automatically bundled with `forui-design` and `material-design`).
 * **Core Philosophy**: Establishes strict framework-agnostic UI baseline constraints: zero hardcoded visual tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
 * **Key Guidelines**:
-  - **Zero Hardcoded Tokens**: Absolute prohibition of literal color constants (`Colors.red`), inline hex codes (`#FF1234`), raw numeric spacing (`EdgeInsets.all(16)`), inline typography overrides (`TextStyle(fontSize: 14)`), or ad-hoc border radii. All values must consume theme tokens or `lib/core/constants.dart`.
+  - **Zero Hardcoded Tokens**: Absolute prohibition of literal color constants (`Colors.red`), inline hex codes (`#FF1234`), raw numeric spacing/padding (`EdgeInsets.all(16)`), explicit height/width numbers, inline typography overrides (`TextStyle(fontSize: 14)`), or ad-hoc border radii. All paddings, radii, height, and width values must consume theme tokens or centralized constants under `lib/core/constants/`.
   - **Responsive Layout Constraints**:
     - **CRITICAL**: Root application or `MaterialApp` must **NOT** be wrapped in a `LayoutBuilder`.
     - Wrap individual screen bodies in a `Center` and a `ConstrainedBox` with a max width (e.g., `maxWidth: 600`) to guarantee high-end aesthetics on desktop and tablet viewports.

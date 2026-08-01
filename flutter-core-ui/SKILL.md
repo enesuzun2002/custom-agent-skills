@@ -12,9 +12,9 @@ Load this skill whenever creating or modifying Flutter UI screens, components, w
 Strictly enforce tokenized styling across the codebase. Never hardcode visual constants directly inside widgets.
 
 - **No Hardcoded Colors:** Explicitly forbidden from using literal color constants (`Colors.red`, `Colors.blue`) or Hex strings (`#FF1234`). Always consume the active theme color palette (`Theme.of(context).colorScheme` or `context.theme.colorScheme` or custom theme extensions).
-- **No Hardcoded Spacing/Padding:** Never write literal numbers for padding or margins (e.g. `EdgeInsets.all(16)` or `SizedBox(height: 12)`). All spacing must reference centralized constants defined in `lib/core/constants.dart` (e.g., `paddingMedium`, `spacingLarge`).
+- **No Hardcoded Spacing/Padding/Dimensions:** Never write literal numbers for padding, margins, heights, or widths (e.g., `EdgeInsets.all(16)`, `SizedBox(height: 12)`, `Container(width: 200, height: 50)`). All paddings, margins, height, and width values must reference centralized constants defined under `lib/core/constants/` (e.g., `AppSpacing.medium`, `AppSizes.buttonHeight`, `AppSizes.avatarWidth`) so visual dimensions can be updated from a single location across the entire codebase.
 - **No Inline Typography Overrides:** Never hardcode `TextStyle` properties like `fontSize` or `fontWeight` inline inside widgets. Always consume standardized typography tokens (`textTheme` / `typography`).
-- **No Ad-Hoc Border Radii:** Never hardcode numeric values for border radius (e.g., `BorderRadius.circular(12)`). Use standard theme shape tokens or central shape constants.
+- **No Ad-Hoc Border Radii:** Never write literal numeric values for border radius (e.g., `BorderRadius.circular(12)`). Always consume standard theme shape tokens or central radius constants defined under `lib/core/constants/` (e.g., `AppRadius.card`, `AppRadius.circularLarge`).
 
 ## 2. Responsive Layout Engine & Constraints
 Ensure all screens scale gracefully across mobile, tablet, and web viewports without layout breaking or awkward stretching.
