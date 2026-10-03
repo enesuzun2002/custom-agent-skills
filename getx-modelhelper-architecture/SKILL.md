@@ -13,7 +13,7 @@ Load this skill when the user asks to create a new feature, scaffold folders, wr
 
 ## 1. Directory Structure (Feature-First)
 
-Strictly follow this directory structure. Group files by feature under the `features/` directory rather than by type.
+Follow this directory structure. Group files by feature under the `features/` directory rather than by type.
 
     lib/
     ├── core/                   # App-wide shared resources (routing, themes, global utils)
@@ -36,7 +36,7 @@ Strictly follow this directory structure. Group files by feature under the `feat
 ## 2. Architectural Rules
 
 1. **Feature-First Structure:** All new domains must be created in `lib/product/features/<feature_name>/`.
-2. **Directory Enforcement:** Inside the feature, strictly separate directories into `business_logic/`, `screens/`, `widgets/`, and `utils/`.
+2. **Directory Enforcement:** Inside the feature, separate directories into `business_logic/`, `screens/`, `widgets/`, and `utils/`.
 3. **Strict Layer Separation:**
    - **View Layer (`screens/`, `widgets/`):** Must NEVER make direct database/Firebase calls or contain core business logic. It reads state from the GetX Controller and registers callbacks.
    - **Business Logic Layer (`business_logic/`):** Must NEVER import heavy UI libraries (`material.dart`, `forui.dart`). It should rely on pure Dart logic and GetX controllers/state management.
@@ -100,19 +100,10 @@ Always check and reuse components, utilities, and widgets defined in `focus_core
 
 ---
 
-## 6. Business Logic Placement (Strict)
+## 6. Business Logic Placement
 
-Logic placement is determined strictly by its data dependencies:
+Choose the location by data dependencies:
 
 1. **Pure Domain Logic (Level 1):** Write domain-specific functions (e.g. calculation getters, validation rules, state evaluation helper getters) inside a class extension in `business_logic/<feature>_model.dart` (e.g., `extension FeatureExt on FeatureModel`).
 2. **Reusable Pure Functions (Level 2):** Write date-time converters, numeric formatting, and independent algorithms as static methods in a feature-level utility class in `utils/` or app-level `core/utils/`.
 3. **Stateful Business Rules (Level 3):** Put calculations requiring external databases, GetX controller lifecycle management, context lookup, or multiple controllers' states directly inside the GetX Controller class.
-
----
-
-## 7. Naming & Syntax Conventions
-
-1. **Files & Folders:** Always use `snake_case` (e.g., `feature_controller.dart`, `feature_screen.dart`).
-2. **Classes & Enums:** Always use `PascalCase` (e.g., `FeatureController`, `FeatureModel`).
-3. **Variables & Functions:** Always use `camelCase` (e.g., `loadFeatureData`).
-4. **Early Returns:** Keep nested statements shallow by returning early upon invalid condition checks.
