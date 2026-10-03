@@ -33,7 +33,7 @@ Use standard hooks to handle common controller lifecycles. Do not manually insta
 * **Tab Controllers:** Use `useTabController()` for tab-based navigation configurations.
 * **Local Simple State:** Use `useState(initialValue)` for simple local state that does not need a full state notifier (e.g., password visibility toggles, simple boolean flags).
 * **Side Effects:** Use `useEffect(effect, keys)` to run initialization or side effects. The clean-up callback returned by `effect` acts as the `dispose` block.
-* **Memorized Computations:** Use `useMemoized(valueBuilder, keys)` to cache expensive operations or instances across builds.
+* **Memoized Computations:** Use `useMemoized(valueBuilder, keys)` to cache expensive operations or instances across builds.
 
 ---
 
@@ -49,6 +49,8 @@ If the **`riverpod-app-architecture`** skill is installed or if the project uses
 
 ### Code Sample: Standard HookConsumerWidget
 ```dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -58,20 +60,27 @@ class SearchInputWidget extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Riverpod Provider watches
+    // 1. Riverpod Provider watches (searchProvider is a Notifier exposing setQuery)
     final searchResults = ref.watch(searchProvider);
 
     // 2. Flutter Hooks for local UI controller lifecycles
     final controller = useTextEditingController();
     final focusNode = useFocusNode();
 
-    // 3. Side effects (e.g., debounce search query updates)
+    // 3. Side effects: debounce query updates, cancel the timer on dispose
     useEffect(() {
+      Timer? debounce;
       void listener() {
-        ref.read(searchQueryProvider.notifier).state = controller.text;
+        debounce?.cancel();
+        debounce = Timer(AppDurations.debounce, () {
+          ref.read(searchProvider.notifier).setQuery(controller.text);
+        });
       }
       controller.addListener(listener);
-      return () => controller.removeListener(listener);
+      return () {
+        debounce?.cancel();
+        controller.removeListener(listener);
+      };
     }, [controller]);
 
     return TextField(
