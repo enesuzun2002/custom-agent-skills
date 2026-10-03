@@ -1,0 +1,11 @@
+# Generated / build artifacts agents should never read.
+# Single source of truth: install.sh converts these into each harness's native ignore format.
+**/*.g.dart
+**/*.freezed.dart
+**/*.mocks.dart
+**/*.gr.dart
+**/.dart_tool/**
+**/.pub-cache/**
+**/build/**
+**/ios/.symlinks/**
+**/pubspec.lock

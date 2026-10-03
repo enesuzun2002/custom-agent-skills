@@ -16,6 +16,7 @@ fi
 
 # Determine root of the custom-flutter-skills directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+PATTERNS_FILE="$SCRIPT_DIR/ignore-patterns.txt"
 
 echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo -e "${CYAN}${BOLD}   Flutter Custom AI Skills Installer & Bundler    ${NC}"
@@ -23,11 +24,8 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "karpathy-guidelines" "flutter-hooks")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks")
 for skill in "${SKILLS[@]}"; do
-  if [ "$skill" = "karpathy-guidelines" ]; then
-    continue # Dynamic download, doesn't need to exist locally
-  fi
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
     exit 1
@@ -51,88 +49,75 @@ echo ""
 
 # Choose rules/skills to include
 echo -e "${BOLD}2. Select Skills to Include${NC}"
-echo -e "You can select skills one-by-one to customize this project."
-echo -e "For example, you can include 'forui-design' in one project and skip it in another."
-echo -e "Press [y] to include, [n] to skip."
+echo -e "Architecture and design system are single-choice so contradicting rules are never installed together."
 echo ""
 
 SELECTED_SKILLS=()
 
-# 1. Riverpod App Architecture
-read -p "  Include Riverpod App Architecture? (y/n, default: y): " INC_RIVERPOD
-INC_RIVERPOD="${INC_RIVERPOD:-y}"
-if [[ "$INC_RIVERPOD" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("riverpod-app-architecture")
-fi
+# 1. Architecture (mutually exclusive)
+echo "  Architecture:"
+echo "    [1] Riverpod App Architecture"
+echo "    [2] GetX & ModelHelper Architecture"
+echo "    [3] None"
+read -p "  Select architecture (1-3, default: 1): " ARCH
+ARCH="${ARCH:-1}"
+case $ARCH in
+  1) SELECTED_SKILLS+=("riverpod-app-architecture") ;;
+  2) SELECTED_SKILLS+=("getx-modelhelper-architecture") ;;
+  3) ;;
+  *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
+esac
 
-# 2. GetX & ModelHelper Architecture
-read -p "  Include GetX & ModelHelper Architecture? (y/n, default: y): " INC_GETX
-INC_GETX="${INC_GETX:-y}"
-if [[ "$INC_GETX" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("getx-modelhelper-architecture")
-fi
+# 2. Design system (mutually exclusive, both build on flutter-core-ui)
+echo "  Design system:"
+echo "    [1] ForUI"
+echo "    [2] Material 3"
+echo "    [3] None"
+read -p "  Select design system (1-3, default: 1): " DESIGN
+DESIGN="${DESIGN:-1}"
+case $DESIGN in
+  1) SELECTED_SKILLS+=("flutter-core-ui" "forui-design") ;;
+  2) SELECTED_SKILLS+=("flutter-core-ui" "material-design") ;;
+  3)
+    read -p "  Include Flutter Core UI Baseline? (y/n, default: y): " INC_CORE_UI
+    INC_CORE_UI="${INC_CORE_UI:-y}"
+    if [[ "$INC_CORE_UI" =~ ^[Yy]$ ]]; then
+      SELECTED_SKILLS+=("flutter-core-ui")
+    fi
+    ;;
+  *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
+esac
 
-# 3. Flutter Core UI Baseline
-read -p "  Include Flutter Core UI Baseline? (y/n, default: y): " INC_CORE_UI
-INC_CORE_UI="${INC_CORE_UI:-y}"
-if [[ "$INC_CORE_UI" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("flutter-core-ui")
-fi
-
-# 4. ForUI UI & Design System
-read -p "  Include ForUI UI & Design System? (y/n, default: y): " INC_FORUI
-INC_FORUI="${INC_FORUI:-y}"
-if [[ "$INC_FORUI" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("forui-design")
-fi
-
-# 5. Material UI & Responsive Design (standard Material)
-read -p "  Include Material UI & Responsive Design (standard Material)? (y/n, default: y): " INC_MATERIAL
-INC_MATERIAL="${INC_MATERIAL:-y}"
-if [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("material-design")
-fi
-
-# Automatically ensure flutter-core-ui baseline skill is included if forui-design or material-design is selected
-if [[ "$INC_FORUI" =~ ^[Yy]$ ]] || [[ "$INC_MATERIAL" =~ ^[Yy]$ ]]; then
-  if [[ ! " ${SELECTED_SKILLS[*]} " =~ " flutter-core-ui " ]]; then
-    SELECTED_SKILLS+=("flutter-core-ui")
-  fi
-fi
-
-# 6. Data, Routing & Networking (GoRouter, Dio, Hive)
+# 3. Data, Routing & Networking (GoRouter, Dio, Hive)
 read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
 INC_DATA="${INC_DATA:-y}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
 fi
 
-# 7. Git Commit Standards
+# 4. Flutter Hooks (defaults on only alongside Riverpod)
+HOOKS_DEFAULT="n"
+if [ "$ARCH" = "1" ]; then
+  HOOKS_DEFAULT="y"
+fi
+read -p "  Include Flutter Hooks? (y/n, default: $HOOKS_DEFAULT): " INC_HOOKS
+INC_HOOKS="${INC_HOOKS:-$HOOKS_DEFAULT}"
+if [[ "$INC_HOOKS" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-hooks")
+fi
+
+# 5. Git Commit Standards
 read -p "  Include Git Commit Standards? (y/n, default: y): " INC_GIT
 INC_GIT="${INC_GIT:-y}"
 if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
-# 8. Token Efficiency & Command Wrapping (rtk)
+# 6. Token Efficiency & Command Wrapping (rtk)
 read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("token-efficiency")
-fi
-
-# 9. Karpathy Guidelines
-read -p "  Include Andrej Karpathy's AI Coding Guidelines? (y/n, default: y): " INC_KARPATHY
-INC_KARPATHY="${INC_KARPATHY:-y}"
-if [[ "$INC_KARPATHY" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("karpathy-guidelines")
-fi
-
-# 10. Flutter Hooks
-read -p "  Include Flutter Hooks? (y/n, default: y): " INC_HOOKS
-INC_HOOKS="${INC_HOOKS:-y}"
-if [[ "$INC_HOOKS" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("flutter-hooks")
 fi
 
 if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
@@ -205,22 +190,11 @@ if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
   fi
   mkdir -p "$DEST_DIR"
   echo -e "\n${BLUE}Installing selected skills to $AGENT_NAME local directory: $DEST_DIR...${NC}"
-  
+
   for skill in "${SELECTED_SKILLS[@]}"; do
-    if [ "$skill" = "karpathy-guidelines" ]; then
-      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
-      mkdir -p "$DEST_DIR/$skill"
-      printf -- "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n\n" > "$DEST_DIR/$skill/SKILL.md"
-      if command -v curl &>/dev/null; then
-        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR/$skill/SKILL.md"
-      else
-        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR/$skill/SKILL.md"
-      fi
-    else
-      echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
-      rm -rf "$DEST_DIR/$skill"
-      cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR/"
-    fi
+    echo -e "${GREEN}Copying $skill to $DEST_DIR/$skill...${NC}"
+    rm -rf "$DEST_DIR/$skill"
+    cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR/"
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
 elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
@@ -231,26 +205,15 @@ elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
     DEST_DIR_CONFIG="$HOME/.claude/skills"
     AGENT_NAME="Claude Code & OpenCode"
   fi
-  
+
   mkdir -p "$DEST_DIR_CONFIG"
-  
+
   echo -e "\n${BLUE}Installing selected skills to $AGENT_NAME global directory...${NC}"
-  
+
   for skill in "${SELECTED_SKILLS[@]}"; do
-    if [ "$skill" = "karpathy-guidelines" ]; then
-      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
-      mkdir -p "$DEST_DIR_CONFIG/$skill"
-      printf -- "---\nname: karpathy-guidelines\ndescription: Enforce Andrej Karpathy's guidelines to reduce common AI coding mistakes.\n---\n\n" > "$DEST_DIR_CONFIG/$skill/SKILL.md"
-      if command -v curl &>/dev/null; then
-        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR_CONFIG/$skill/SKILL.md"
-      else
-        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_DIR_CONFIG/$skill/SKILL.md"
-      fi
-    else
-      echo -e "${GREEN}Copying $skill to global config directory...${NC}"
-      rm -rf "$DEST_DIR_CONFIG/$skill"
-      cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
-    fi
+    echo -e "${GREEN}Copying $skill to global config directory...${NC}"
+    rm -rf "$DEST_DIR_CONFIG/$skill"
+    cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR_CONFIG/"
   done
   echo -e "${GREEN}[Success] Skills successfully installed globally into $DEST_DIR_CONFIG!${NC}"
 else
@@ -269,50 +232,91 @@ else
   printf -- "# Enforcing project design, routing, architecture and commit standards\n\n" >> "$DEST_PATH"
 
   for skill in "${SELECTED_SKILLS[@]}"; do
-    if [ "$skill" = "karpathy-guidelines" ]; then
-      echo -e "${GREEN}Downloading $skill from public repo...${NC}"
-      echo -e "\n---" >> "$DEST_PATH"
-      echo -e "# Andrej Karpathy's AI Coding Guidelines\n" >> "$DEST_PATH"
-      if command -v curl &>/dev/null; then
-        curl -sSL https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_PATH"
-      else
-        wget -qO- https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md >> "$DEST_PATH"
-      fi
-      echo -e "\n" >> "$DEST_PATH"
-    else
-      SKILL_FILE="$SCRIPT_DIR/$skill/SKILL.md"
-      echo -e "${GREEN}Adding $skill...${NC}"
-      echo -e "\n---" >> "$DEST_PATH"
-      cat "$SKILL_FILE" >> "$DEST_PATH"
-      echo -e "\n" >> "$DEST_PATH"
-    fi
+    SKILL_FILE="$SCRIPT_DIR/$skill/SKILL.md"
+    echo -e "${GREEN}Adding $skill...${NC}"
+    echo -e "\n---" >> "$DEST_PATH"
+    cat "$SKILL_FILE" >> "$DEST_PATH"
+    echo -e "\n" >> "$DEST_PATH"
   done
 
   echo -e "${GREEN}[Success] Skills successfully bundled and written to $DEST_PATH!${NC}"
 fi
 
+echo ""
 
-# 4. Optional: Lock Down Global Exclusions for Antigravity IDE
-echo -e "${BOLD}4. Antigravity IDE Global Exclusions${NC}"
-read -p "Would you like to configure global ignore patterns in ~/.gemini/antigravity-cli/settings.json? (y/n, default: y): " CONF_EXCLUSIONS
+# 4. Keep generated code out of the agent's context.
+# Patterns live in ignore-patterns.txt and are written in each harness's native format.
+
+# Print the non-comment, non-empty lines of ignore-patterns.txt
+read_patterns() {
+  grep -v '^[[:space:]]*#' "$PATTERNS_FILE" | grep -v '^[[:space:]]*$'
+}
+
+# Append patterns to a gitignore-syntax file, skipping lines already present
+write_ignore_file() {
+  local file="$1"
+  touch "$file"
+  while IFS= read -r pattern; do
+    grep -qxF -- "$pattern" "$file" || echo "$pattern" >> "$file"
+  done < <(read_patterns)
+  echo -e "${GREEN}  Updated $file${NC}"
+}
+
+# Merge a jq filter into a JSON file, creating it if missing
+merge_json() {
+  local file="$1" filter="$2"
+  shift 2
+  if ! command -v jq &>/dev/null; then
+    echo -e "${YELLOW}  [Skipped] jq is not installed; cannot safely merge $file${NC}"
+    return
+  fi
+  mkdir -p "$(dirname "$file")"
+  [ -s "$file" ] || echo '{}' > "$file"
+  local tmp
+  tmp="$(mktemp)"
+  if jq "$@" "$filter" "$file" > "$tmp"; then
+    mv "$tmp" "$file"
+    echo -e "${GREEN}  Updated $file${NC}"
+  else
+    rm -f "$tmp"
+    echo -e "${RED}  [Error] $file is not valid JSON; left unchanged${NC}"
+  fi
+}
+
+PATTERNS_JSON="$(read_patterns | jq -R . | jq -s . 2>/dev/null)"
+
+echo -e "${BOLD}4. Generated Code Exclusions${NC}"
+read -p "Write ignore rules so agents skip generated files (*.g.dart, *.freezed.dart, build/, ...)? (y/n, default: y): " CONF_EXCLUSIONS
 CONF_EXCLUSIONS="${CONF_EXCLUSIONS:-y}"
 
 if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
-  CONFIG_DIR="$HOME/.gemini/antigravity-cli"
-  CONFIG_FILE="$CONFIG_DIR/settings.json"
-  echo -e "${BLUE}Configuring global exclusions in $CONFIG_FILE...${NC}"
-  
-  # Ensure the directory exists
-  mkdir -p "$CONFIG_DIR"
-  
-  # Copy the config file directly from repository
-  if cp "$SCRIPT_DIR/antigravity-settings.json" "$CONFIG_FILE"; then
-    echo -e "${GREEN}[Success] Global exclusions configured successfully!${NC}"
-  else
-    echo -e "${RED}[Error] Failed to copy global exclusions file to $CONFIG_FILE${NC}"
-  fi
+  # ripgrep honors .ignore (but git does not), covering search tools in most harnesses
+  write_ignore_file "$TARGET_PATH/.ignore"
+
+  case $OUT_FORMAT in
+    1) write_ignore_file "$TARGET_PATH/.cursorignore" ;;
+    2) write_ignore_file "$TARGET_PATH/.codeiumignore" ;;
+    3) write_ignore_file "$TARGET_PATH/.clineignore" ;;
+    5|6)
+      write_ignore_file "$TARGET_PATH/.geminiignore"
+      merge_json "$HOME/.gemini/antigravity-cli/settings.json" \
+        '.ignorePatterns = ((.ignorePatterns // []) + $p | unique) | .verbosity //= "low"' \
+        --argjson p "$PATTERNS_JSON"
+      ;;
+    7|8|10)
+      # Deny rules block the Read tool outright, not just search
+      merge_json "$TARGET_PATH/.claude/settings.json" \
+        '.permissions.deny = ((.permissions.deny // []) + ($p | map("Read(" + . + ")")) | unique)' \
+        --argjson p "$PATTERNS_JSON"
+      ;;
+    9)
+      # OpenCode wildcards treat * as any characters; add a root-relative variant for top-level matches
+      merge_json "$TARGET_PATH/opencode.json" \
+        '.permission.read = ({"*": "allow"} + (.permission.read // {} | if type == "string" then {"*": .} else . end) + ([$p[] | gsub("\\*\\*"; "*") | ., ltrimstr("*/")] | map({(.): "deny"}) | add))' \
+        --argjson p "$PATTERNS_JSON"
+      ;;
+  esac
 fi
 
 echo ""
 echo -e "${GREEN}${BOLD}Setup completed successfully! Happy agentic coding!${NC}"
-
