@@ -1,28 +1,29 @@
 ---
 name: material-design
-description: Design system rules for standard Flutter Material 3 components and color scheme accessors. Requires flutter-core-ui.
+description: Design system rules for standard Flutter Material 3 components and theme accessors. Requires flutter-core-ui.
 ---
 
 # Material 3 UI Skill
 
 ## Trigger Context
-Load this skill when the user asks to build screens, create widgets, modify the user interface, handle layouts, or style elements in a standard Flutter Material Design application (where `forui` is NOT used).
+Load this skill when building or styling UI in a standard Flutter Material app (where `forui` is NOT used).
 
-> **Prerequisite:** This skill requires and extends `flutter-core-ui`. All baseline rules regarding zero hardcoded tokens, responsive constraints, responsive sheets/dialogs, and view layer performance apply strictly.
+> **Prerequisite:** This skill extends `flutter-core-ui`. Its token, responsive layout, and rebuild rules apply.
 
-## 1. Cohesive Component Guidelines (Material 3)
-Ensure all UI components strictly utilize modern **Material 3** elements and APIs. Never use legacy Material components.
+## 1. Component Guidelines (Material 3)
+Use Material 3 components (`useMaterial3: true` is the default). Let `ThemeData` component themes drive styling: configure `filledButtonTheme`, `cardTheme`, `inputDecorationTheme`, etc. once, rather than styling each widget call site.
 
-| Preferred Material 3 Widget | Notes & Usage |
+| Widget | Usage |
 | :--- | :--- |
-| **`FilledButton`** / **`OutlinedButton`** | Use instead of old `ElevatedButton` or legacy `TextButton` for primary/secondary actions. |
-| **`IconButton`** / **`FilledTonalIconButton`** | Use for icon action triggers with cohesive tonal backgrounds. |
-| **`Card`** | Use `Card(elevation: 0, color: Theme.of(context).colorScheme.surfaceContainer, ...)` for containment surfaces. Avoid deep drop shadows. |
-| **`TextField`** | Always style with an `InputDecoration` using `border: OutlineInputBorder()` for standard input borders. |
-| **`Switch`** / **`Checkbox`** / **`Radio`** | Standard Material state toggles, bound cleanly to reactive model states. |
-| **`SegmentedButton`** | Use for tabbed toggles or multiple-choice filters instead of custom row layouts. |
-| **`Divider`** | Use `Divider(height: 1, thickness: 1)` exclusively to separate list items or panels. |
+| `FilledButton` / `FilledButton.tonal` | Primary and high-emphasis actions. |
+| `OutlinedButton` / `TextButton` | Secondary and low-emphasis actions. `ElevatedButton` is also valid M3 but should be reserved for surfaces that need separation. |
+| `IconButton` / `IconButton.filled` / `IconButton.filledTonal` / `IconButton.outlined` | Icon actions. |
+| `Card` / `Card.filled` / `Card.outlined` | Containment surfaces. Prefer the filled/outlined variants over custom shadows. |
+| `TextField` | Inherits `InputDecorationTheme`. Don't override the border per field unless the design requires it. |
+| `SegmentedButton` | Small sets of mutually exclusive options or filters, instead of custom toggle rows. |
+| `NavigationBar` / `NavigationRail` / `NavigationDrawer` | M3 navigation (not the legacy `BottomNavigationBar`). |
+| `Switch` / `Checkbox` / `Radio` / `Divider` | Standard controls; style via theme. |
 
 ## 2. Material 3 Theme Accessors
-- **Color Scheme:** `Theme.of(context).colorScheme.primary`, `Theme.of(context).colorScheme.surface`, `Theme.of(context).colorScheme.outlineVariant`.
-- **Typography:** `Theme.of(context).textTheme.headlineMedium`, `Theme.of(context).textTheme.bodyLarge`, `Theme.of(context).textTheme.labelSmall`.
+- **Color Scheme:** `Theme.of(context).colorScheme.primary`, `.surface`, `.surfaceContainer`, `.outlineVariant`.
+- **Typography:** `Theme.of(context).textTheme.headlineMedium`, `.bodyLarge`, `.labelSmall`.
