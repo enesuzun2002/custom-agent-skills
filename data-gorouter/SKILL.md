@@ -8,21 +8,19 @@ description: Rules for GoRouter navigation, Dio networking, and Hive CE local st
 ## Trigger Context
 Load this skill when the user asks to handle navigation, set up routes, make HTTP requests, or manage local storage configurations.
 
-## 1. Strict Routing Rules (GoRouter)
-1. **No Native Navigator:** You are strictly forbidden from using `Navigator.push`, `Navigator.pop`, or any built-in Flutter routing. ALWAYS use `go_router` methods (`context.push`, `context.go`, `context.pop`).
-2. **Centralized Definitions:** All route configurations and the `GoRouter` instance must be centrally located in `lib/core/routing/app_router.dart`.
-3. **No Hardcoded Paths:** Never hardcode route strings in the UI layer (e.g., do not write `context.go('/login')`). 
-   - Define all route paths as constants or an enum (e.g., `AppRoutes`) inside `app_router.dart`.
-   - The UI must reference these constants: `context.go(AppRoutes.login)`.
-4. **Parameter Passing:** 
-   - Use path parameters (`:id`) for identifying single resources.
-   - Use the `extra` property for passing complex data objects between screens.
+## 1. Routing (GoRouter)
+1. **Screen navigation goes through go_router:** Use `context.go`, `context.push`, and `context.pop` for page routes so URLs, deep links, and redirects stay in sync. Don't use `Navigator.push` for screens. `Navigator.pop(context, result)` is fine for closing dialogs, bottom sheets, and other modal routes.
+2. **Centralized definitions:** The `GoRouter` instance and route configuration live in `lib/core/routing/app_router.dart`.
+3. **No hardcoded paths in UI:** Define route paths/names as constants (e.g., `AppRoutes.login`) in the routing folder and reference them from widgets: `context.go(AppRoutes.login)`.
+4. **Parameters:**
+   - Identify resources with path parameters (`/orders/:id`) and filters with query parameters, then load the data in the destination screen. This keeps deep links, web refresh, and state restoration working.
+   - Use `extra` only for transient data that can be safely lost on refresh. It isn't serialized into the URL.
 
-## 2. Networking Rules (Dio)
-1. **Centralized Client:** All API calls must use the globally configured Dio client located at `lib/core/api/`.
-2. **No Direct Instantiation:** Never instantiate `Dio()` inside a Datasource. Always inject the pre-configured Dio instance via Riverpod (e.g., `ref.watch(dioProvider)`).
-3. **Interceptors:** Handle authentication tokens, logging, and global error catching exclusively through Dio Interceptors defined in the `core/api/` folder.
+## 2. Networking (Dio)
+1. **Centralized client:** All API calls use the shared, pre-configured Dio client from `lib/core/api/`.
+2. **Inject, don't instantiate:** Never call `Dio()` inside a datasource. Inject the shared instance through the project's DI mechanism (e.g., a Riverpod provider or a GetX binding).
+3. **Interceptors:** Handle auth tokens, logging, and global error mapping in Dio interceptors defined in `lib/core/api/`.
 
-## 3. Local Storage Rules (Hive CE)
-1. **Tooling:** Use `hive_ce` and `hive_ce_flutter` for all local caching and lightweight data storage needs.
-2. **Provider Injection:** Box initialization and access must be wrapped in Riverpod providers. Do not open boxes directly inside the Service layer without injecting them.
+## 3. Local Storage (Hive CE)
+1. **Tooling:** Use `hive_ce` and `hive_ce_flutter` for local caching and lightweight storage.
+2. **Injection:** Open boxes during app startup or in a dedicated provider/service, and inject them where needed. Don't open boxes ad hoc inside business logic.
