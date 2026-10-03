@@ -21,8 +21,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [6. Data, Routing & Networking (GoRouter, Dio, Hive)](#6-data-routing--networking-gorouter-dio-hive)
   - [7. Git Commit Standards](#7-git-commit-standards)
   - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
-  - [9. Andrej Karpathy's AI Coding Guidelines](#9-andrej-karpathy-s-ai-coding-guidelines)
-  - [10. Flutter Hooks & Hooks Riverpod](#10-flutter-hooks--hooks-riverpod)
+  - [9. Flutter Hooks & Hooks Riverpod](#10-flutter-hooks--hooks-riverpod)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -31,7 +30,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
     - [Windsurf IDE (`.windsurfrules`)](#windsurf-ide-windsurfrules)
     - [Cline & Roo Code (`.clinerules`)](#cline--roo-code-clinerules)
     - [GitHub Copilot Custom Instructions](#github-copilot-custom-instructions)
-- [🛡️ Git Commit Hook Validation](#%EF%B8%8F-git-commit-hook-validation)
+- [🚫 Generated Code Exclusions](#-generated-code-exclusions)
 - [🤝 Contributing & Customization](#-contributing--customization)
 
 ---
@@ -78,15 +77,15 @@ Each directory in this repository represents a discrete, specialized skill desig
 ### 3. Flutter Core UI Baseline
 * **Directory**: [`flutter-core-ui`](file:///home/emurat/Projects/ai/custom-agent-skills/flutter-core-ui)
 * **Trigger Context**: Activated whenever creating or modifying Flutter UI screens, components, widgets, or layouts. Mandatory baseline requirement for all UI work (automatically bundled with `forui-design` and `material-design`).
-* **Core Philosophy**: Establishes strict framework-agnostic UI baseline constraints: zero hardcoded visual tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
+* **Core Philosophy**: Establishes a framework-agnostic UI baseline: design tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
 * **Key Guidelines**:
-  - **Zero Hardcoded Tokens**: Absolute prohibition of literal color constants (`Colors.red`), inline hex codes (`#FF1234`), raw opacities/alphas (`alpha: 0.1`), raw numeric spacing/padding (`EdgeInsets.all(16)`), explicit height/width numbers (`width: 40`), border stroke widths (`width: 1.5`), inline animation durations (`Duration(milliseconds: 200)`), blur sigmas (`sigmaX: 40`), shadow offsets (`Offset(0, 4)`), inline typography overrides (`TextStyle(fontSize: 14)`), or ad-hoc border radii. All visual values must consume theme tokens or centralized constants under `lib/core/constants/`.
+  - **Design Tokens**: Colors, spacing, radii, and typography come from the theme or centralized constants under `lib/core/constants/`. Existing constants are reused before new ones are created; neutral literals (`0`, `1`) and one-off local values may stay inline.
   - **Responsive Layout Constraints**:
-    - **CRITICAL**: Root application or `MaterialApp` must **NOT** be wrapped in a `LayoutBuilder`.
-    - Wrap individual screen bodies in a `Center` and a `ConstrainedBox` with a max width (e.g., `maxWidth: 600`) to guarantee high-end aesthetics on desktop and tablet viewports.
-    - `LayoutBuilder` is reserved strictly for local, widget-level adaptive layout switches.
+    - Don't wrap `MaterialApp` in a `LayoutBuilder`.
+    - Reading/form screens are centered in a max-width `ConstrainedBox`; dashboards, tables, and maps may use the full width.
+    - `LayoutBuilder` is used locally for widget-level adaptive switches.
     - Responsive sheet & dialog behavior for mobile vs wide viewports.
-  - **High Performance**: Purely reactive logic-free views, fine-grained state consumption (`ConsumerWidget`/`HookConsumerWidget`), and aggressive `const` constructor usage.
+  - **Rebuild Efficiency**: Narrow state listening (per the project's state management), `const` widgets, and extracted widget classes.
 
 ---
 
@@ -96,7 +95,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Implements strict mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
 * **Key Guidelines**:
-  - **Component Replacement**: Standard Flutter Material/Cupertino widgets are forbidden if a `forui` equivalent exists:
+  - **Component Replacement**: Use the `forui` equivalent whenever one exists (APIs verified against forui 0.20):
     
     | Standard Widget | Required ForUI Widget |
     | :--- | :--- |
@@ -106,6 +105,7 @@ Each directory in this repository represents a discrete, specialized skill desig
     | `Dialog` / `AlertDialog` | **`FDialog`** |
     | `Switch` / `Checkbox` / `Radio` | **`FSwitch`** / **`FCheckbox`** / **`FRadio`** |
     | `Divider` | **`FDivider`** |
+    | `showModalBottomSheet` | **`showFSheet`** |
 
 ---
 
@@ -115,7 +115,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
 * **Key Guidelines**:
-  - **Component Standards (Material 3)**: Requires cohesive usage of modern M3 elements over old widgets (e.g., preferring `FilledButton`/`OutlinedButton` instead of legacy raised/flat buttons, unified standard cards, structured input fields, and `SegmentedButton` filters).
+  - **Component Standards (Material 3)**: Uses M3 components (`FilledButton`, `IconButton.filledTonal`, `Card.filled`, `SegmentedButton`, `NavigationBar`) styled through `ThemeData` component themes rather than per-widget overrides.
   - **Theme Accessors**: Standardized use of `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`.
 
 ---
@@ -157,30 +157,16 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 7. Token Efficiency & Command Wrapping
-* **Directory**: [`token-efficiency`](file:///home/emurat/Projects/flutter/custom-flutter-skills/token-efficiency)
-* **Trigger Context**: Activated globally to minimize conversational bloat and optimize the token footprint of interactions.
-* **Core Philosophy**: Enforces direct, high-density code generation, prohibits recursive/wasteful scanning, and mandates wrapping terminal commands using the locally available `rtk` binary proxy.
+* **Directory**: [`token-efficiency`](token-efficiency)
+* **Trigger Context**: Shell commands, file reads, and response style.
 * **Key Guidelines**:
-  - **Terminal Wrapper**: All workspace commands must be executed via `rtk` (e.g., `rtk flutter pub get`, `rtk git status`). Naked commands are forbidden.
-  - **Conversational Minimization**: Keep responses clean and compact. Skip general boilerplate and generic programming/lifecycle explanations.
-  - **Avoid Code-Gen Scans**: Do not read or scan generated code files (`*.g.dart`, `*.freezed.dart`, `*.mocks.dart`) to prevent token window saturation.
-  - **Aggressive Localization**: Keep edits extremely localized, modifying only the specific lines or blocks that require changes.
+  - **rtk Wrapper**: Prefix shell commands with `rtk` when it is installed; run them normally otherwise.
+  - **Skip Generated Files**: Don't read `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`, `*.gr.dart` unless debugging codegen (enforced at harness level by the installer, see [Generated Code Exclusions](#-generated-code-exclusions)).
+  - **Concise Responses**: No preamble or explanations of standard concepts.
 
 ---
 
-### 8. Andrej Karpathy's AI Coding Guidelines
-* **Source**: [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (Downloaded dynamically)
-* **Trigger Context**: Evaluated globally to reduce common LLM coding mistakes and enforce strict software development rigor.
-* **Core Philosophy**: Introduces behavioral constraints (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) to ensure caution, minimal changes, and testing rigor.
-* **Key Guidelines**:
-  - **Think Before Coding**: State assumptions explicitly before implementing. Pause and ask for clarification if instructions are ambiguous.
-  - **Simplicity First**: Write the minimum amount of code to solve the problem; avoid speculative features or unnecessary abstractions.
-  - **Surgical Changes**: Touch only the files and lines that you must. Match the surrounding file's style exactly and avoid unrelated cleanups.
-  - **Goal-Driven Execution**: Define verifiable success criteria first (e.g. writing a test that reproduces the bug, then making it pass) and verify outputs iteratively.
-
----
-
-### 9. Flutter Hooks & Hooks Riverpod
+### 8. Flutter Hooks & Hooks Riverpod
 * **Directory**: [`flutter-hooks`](file:///home/emurat/Projects/flutter/custom-flutter-skills/flutter-hooks)
 * **Trigger Context**: Activated when writing/modifying local widget states, implementing controllers, using hooks, or integrating hooks with global state management.
 * **Core Philosophy**: Promotes the use of Flutter Hooks to eliminate standard `StatefulWidget` lifecycle boilerplate, and leverages `hooks_riverpod` (specifically `HookConsumerWidget`) if Riverpod state management is present in the workspace.
@@ -203,7 +189,9 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
    ```
 3. **Follow the Prompts**:
    - Provide the path to your target Flutter project.
-   - **One-by-One Selection**: Select which of the skills you want to include (press `y`/`n` for each individually). This allows you to easily install `forui-design` in one project, and skip it in another in favor of standard `material-design`.
+   - **Architecture**: Pick one of Riverpod, GetX, or none.
+   - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically).
+   - **Optional Skills**: Toggle routing/data, Flutter Hooks (defaults on with Riverpod), git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -215,7 +203,7 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
      - `8` ➡️ **Claude Code & OpenCode** (global `~/.claude/skills/` directory)
      - `9` ➡️ **OpenCode** (compiled `AGENTS.md` file)
      - `10` ➡️ **Claude Code** (compiled `CLAUDE.md` file)
-   - Choose whether to automatically install a **local Git commit validator hook** to enforce the git-commit-standards rules on your system.
+   - Choose whether to write **generated code exclusions** for the selected harness (see below).
 
 ---
 
@@ -305,10 +293,22 @@ To guide **Claude Code**:
    ```
 3. Claude Code will load the rules from this file.
 
-> [!TIP]
-> You can download the public Karpathy guidelines file directly to your workspace using:
-> `curl -o CLAUDE.md https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/main/CLAUDE.md`
 
+---
+
+## 🚫 Generated Code Exclusions
+
+Generated files (`*.g.dart`, `*.freezed.dart`, `build/`, ...) waste context and mislead the model. Patterns live in a single file, [`ignore-patterns.txt`](ignore-patterns.txt), and the installer writes them in each harness's native format. Existing files are merged, never overwritten, and re-running doesn't duplicate entries.
+
+| Harness | File written |
+| :--- | :--- |
+| All (ripgrep-based search) | `.ignore` |
+| Claude Code | `.claude/settings.json` → `permissions.deny: ["Read(**/*.g.dart)", ...]` |
+| OpenCode | `opencode.json` → `permission.read: {"*.g.dart": "deny", ...}` |
+| Cursor / Windsurf / Cline | `.cursorignore` / `.codeiumignore` / `.clineignore` |
+| Antigravity | `.geminiignore` + `ignorePatterns` in `~/.gemini/antigravity-cli/settings.json` |
+
+JSON merges require `jq`.
 
 ---
 
