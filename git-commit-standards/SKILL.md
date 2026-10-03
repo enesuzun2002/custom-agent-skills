@@ -7,7 +7,7 @@ description: Strict rules for generating feature-scoped, lowercase Git commit me
 
 ## Trigger Context
 
-Load this skill automatically whenever a Git command is about to be executed, when changes are staged, or when the user asks to draft/generate a commit message.
+Load this skill when creating a commit or when the user asks to draft/generate a commit message.
 
 ## 1. Direct Commit Message Format
 
@@ -19,8 +19,8 @@ All commit messages must strictly adhere to a feature-scoped, lowercase format. 
 
 ### Structural Constraints:
 
-1. **Scope Determination:** The `<feature-name>` must correspond directly to the feature folder inside `lib/features/` that contains the modifications (use the exact name of the directory). If the change is app-wide or belongs in the shared layer, use `core`.
-2. **Casing:** The entire message—both the feature name and the description—MUST be in lowercase.
+1. **Scope Determination:** The `<feature-name>` is the exact name of the feature folder containing the changes (e.g., under `lib/features/` or `lib/product/features/`). For repositories without feature folders, use the top-level module or directory changed. If the change is app-wide or in the shared layer, use `core`.
+2. **Casing:** Write the message in lowercase, except for identifiers and proper nouns that are case-sensitive (e.g., `GoRouter`, `iOS`, class names).
 3. **Imperative Mood:** The description must start with a lowercase imperative verb (e.g., `add`, `fix`, `update`, `remove`, `implement`). Never use past tense (e.g., `added`, `fixed`).
 4. **Length:** Keep the message concise, precise, and under 72 characters.
 
