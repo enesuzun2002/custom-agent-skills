@@ -17,11 +17,11 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [2. GetX & ModelHelper Architecture](#2-getx--modelhelper-architecture)
   - [3. Flutter Core UI Baseline](#3-flutter-core-ui-baseline)
   - [4. ForUI UI & Design System](#4-forui-ui--design-system)
-  - [5. Material UI & Responsive Design (standard Material 3)](#5-material-ui--responsive-design-standard-material-3)
+  - [5. Material UI & Responsive Design (Material 3)](#5-material-ui--responsive-design-material-3)
   - [6. Data, Routing & Networking (GoRouter, Dio, Hive)](#6-data-routing--networking-gorouter-dio-hive)
   - [7. Git Commit Standards](#7-git-commit-standards)
   - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
-  - [9. Flutter Hooks & Hooks Riverpod](#10-flutter-hooks--hooks-riverpod)
+  - [9. Flutter Hooks & Hooks Riverpod](#8-flutter-hooks--hooks-riverpod)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -47,13 +47,14 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Feature-First Structure**: Group files by feature (e.g., `features/authentication/...`), never by type (e.g., placing all models in a global folder).
   - **Strict Layer Separation**:
     - **View Layer**: Purely reactive UI (`ConsumerWidget` or `ConsumerStatefulWidget`). Never contains business logic, calculations, or direct API calls.
-    - **Business Logic Layer**: Pure Dart logic. Strictly forbidden from importing Flutter UI libraries (`material.dart`, `forui.dart`).
+    - **Business Logic Layer**: Pure Dart logic. Strictly forbidden from importing Flutter UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`).
     - **Model Layer**: Immutable data models, DTOs, and state definitions (using `@freezed` and `json_serializable`).
   - **Data Flow (The 3 Tiers)**:
     1. *Datasource*: Fetches raw data from external APIs (Dio) or local stores (Hive).
     2. *Service*: The orchestrator. Handles local caching, maps raw DTOs into domain models, and manages mutations.
     3. *Notifier & State Models*: Governs active UI state using dedicated `@freezed` state models exposed via `AsyncValue<FeatureState>`.
   - **No Direct Singletons**: Every dependency must be chained using Riverpod providers (e.g., `Notifier` watches `Service`, which watches `Datasource`).
+  - **Riverpod 3 / freezed 3**: `Notifier`/`AsyncNotifier` only (no legacy `StateProvider`/`StateNotifierProvider`), `ref.mounted` checks after `await`, `switch` on `AsyncValue`, and `abstract`/`sealed` freezed classes with `const X._()` when adding methods.
 
 ---
 
@@ -65,7 +66,7 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Feature-First Structure**: All files grouped by feature in `lib/product/features/<feature_name>/` containing strictly separated `business_logic/`, `screens/`, `widgets/`, and `utils/` directories.
   - **Strict Layer Separation**:
     - **View Layer**: `screens/` and `widgets/` must never contain core business logic or direct database/Firebase calls.
-    - **Business Logic Layer**: Pure Dart/GetX controller logic. Imports of heavy UI libraries (`material.dart`, `forui.dart`) are strictly forbidden.
+    - **Business Logic Layer**: Pure Dart/GetX controller logic. Imports of heavy UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`) are strictly forbidden.
   - **Data Flow (The 3 Tiers)**:
     1. *Database Layer*: Caching and Firestore syncing via `DbService` & `ModelHelper<T extends DatabaseModel>` managed globally by `AppController`.
     2. *Controller Layer*: Feature-specific GetX Controllers that reference ModelHelper collections and call `awaitDataInitialization()` on init.
@@ -95,10 +96,22 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Implements strict mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
 * **Key Guidelines**:
-  - **Component Replacement**: Use the `forui` equivalent whenever one exists (APIs verified against forui 0.20):
-    
-    | Standard Widget | Required ForUI Widget |
+  - **Setup**: Requires Flutter ≥3.47; forui 0.26+ is built on `package:material_ui`. Themes via `FTheme.neutral.light.touch` (`FThemes` was removed), wired with `toApproximateMaterialTheme()`, `FToaster`, and `FScaffold`.
+  - **Component Replacement**: Use the `forui` equivalent whenever one exists (APIs verified against forui 0.27). The skill maps ~30 widgets; highlights:
+
+    | Standard Widget | ForUI Widget |
     | :--- | :--- |
+    | `ElevatedButton` / `TextButton` | **`FButton`** (`variant:`, `size:`) |
+    | `TextField` / `TextFormField` | **`FTextField`** / **`FTextFormField`** |
+    | `Card` | **`FCard(child:)`** |
+    | `AlertDialog` | **`showFDialog`** + **`FDialog.adaptive`** |
+    | `showModalBottomSheet` | **`showFSheet(side: .btt)`** |
+    | `SnackBar` | **`showFToast`** |
+    | `Radio` groups | **`FSelectGroup`** |
+    | `DropdownButton` / `TabBar` / `NavigationBar` | **`FSelect`** / **`FTabs`** / **`FBottomNavigationBar`** |
+  - **Theme Accessors**: `context.theme.colors`, `context.theme.typography.body.md` / `.display.xl2`, `context.theme.style.borderRadius`, `context.theme.breakpoints`.
+
+--- | :--- |
     | `ElevatedButton` / `TextButton` | **`FButton`** |
     | `TextField` / `TextFormField` | **`FTextField`** |
     | `Card` | **`FCard`** |
@@ -109,14 +122,17 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 5. Material UI & Responsive Design (standard Material 3)
+### 5. Material UI & Responsive Design (Material 3)
 * **Directory**: [`material-design`](file:///home/emurat/Projects/ai/custom-agent-skills/material-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, styling components, or organizing layouts in standard Flutter projects utilizing standard Material Design 3 instead of ForUI.
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
 * **Key Guidelines**:
-  - **Component Standards (Material 3)**: Uses M3 components (`FilledButton`, `IconButton.filledTonal`, `Card.filled`, `SegmentedButton`, `NavigationBar`) styled through `ThemeData` component themes rather than per-widget overrides.
-  - **Theme Accessors**: Standardized use of `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`.
+  - **Imports**: Follows the project's import; new projects use the decoupled `package:material_ui` (Flutter ≥3.47) instead of `flutter/material.dart`. Never mix both in one file.
+  - **Component Standards (Material 3)**: Uses M3 components (`FilledButton`, `IconButton.filledTonal`, `Card.filled`, `RadioGroup`, `SegmentedButton`, `NavigationBar`) styled through `*ThemeData` component themes rather than per-widget overrides.
+  - **Theming**: `ColorScheme.fromSeed` with `dynamicSchemeVariant` and `contrastLevel`; replaces deprecated `withOpacity`, `MaterialState*`, `surfaceVariant`, `background`.
+  - **Theme Accessors**: `ColorScheme.of(context)` and `TextTheme.of(context)`.
+  - **Material 3 Expressive**: Covers the parts that exist so far (Expressive `IconButton` variant, `MaterialShapes` / `MaterialShapeBorder` morphing) and lists what doesn't, so agents don't invent APIs.
 
 ---
 
@@ -174,6 +190,7 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Rules of Hooks**: Only call hooks directly at the top level of the `build` method (never inside loops, conditions, or helper callbacks).
   - **Widget Controllers**: Replace manual lifecycle-managed objects with standard hook implementations like `useTextEditingController`, `useAnimationController`, and `useFocusNode`.
   - **Riverpod Integration**: If Riverpod is installed, extend `HookConsumerWidget` (instead of `ConsumerWidget` or `HookWidget`) to seamlessly use both hooks and providers.
+  - **Built-in Hooks over Hand-Rolled Logic**: `useDebounced`, `useValueListenable`, `useOnListenableChange`; deprecated hooks (`useIsMounted`, `useExpansionTileController`) are flagged.
 
 ---
 
