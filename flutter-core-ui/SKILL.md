@@ -11,7 +11,7 @@ Load this skill whenever creating or modifying Flutter UI screens, components, w
 ## 1. Design Tokens
 Visual values that define the app's look must come from the theme or centralized constants under `lib/core/constants/`, so they can be changed in one place.
 
-- **Colors:** Use the theme palette (`Theme.of(context).colorScheme` / `context.theme.colors`), never `Colors.red` or hex literals. Opacity values that recur (e.g., a "subtle" overlay) belong in a constant such as `AppOpacity.subtle`.
+- **Colors:** Use the theme palette (`ColorScheme.of(context)` for Material, `context.theme.colors` for forui), never `Colors.red` or hex literals. Apply opacity with `color.withValues(alpha: ...)` (`withOpacity` is deprecated); recurring opacity values belong in a constant such as `AppOpacity.subtle`.
 - **Spacing & sizes:** Padding, margins, gaps, and recurring component sizes use spacing/size constants (e.g., `AppSpacing.medium`, `AppSizes.buttonHeight`).
 - **Radii:** Use theme shape tokens or `AppRadius.*` constants.
 - **Typography:** Use `textTheme` / `typography` styles. Adjust them with `copyWith` instead of building `TextStyle(fontSize: ...)` from scratch.
@@ -25,7 +25,8 @@ Screens must scale across mobile, tablet, and web without breaking or stretching
 1. Don't wrap `MaterialApp` or the root navigator in a `LayoutBuilder`. It rebuilds the whole app on every resize.
 2. For reading/form-style screens, center the body in a `ConstrainedBox` with a max width constant (e.g., `AppSizes.maxContentWidth`) so content doesn't stretch edge-to-edge on wide viewports. Dashboards, tables, maps, and other layouts that should use the full width are exempt.
 3. Use `LayoutBuilder` locally for widget-level adaptations (e.g., switching a row to a column based on parent constraints).
-4. **Sheets & dialogs:** Use bottom sheets for forms and contextual actions on mobile. On tablet/desktop, constrain sheet width or show a centered dialog instead.
+4. Read screen metrics with `MediaQuery.sizeOf(context)`, `MediaQuery.widthOf(context)`, `MediaQuery.paddingOf(context)`, etc., not `MediaQuery.of(context).size`. The specific accessors rebuild only when that value changes. Compare widths against breakpoint constants (forui: `context.theme.breakpoints`).
+5. **Sheets & dialogs:** Use bottom sheets for forms and contextual actions on mobile, and centered dialogs on tablet/desktop. Rely on built-in constraints before hand-rolling them: M3 modal sheets are already capped at 640dp, `Dialog`/`FDialog` have default max widths, and theme-level `BottomSheetThemeData`/`DialogThemeData` `constraints` apply app-wide. Adaptive helpers: `FDialog.adaptive` (forui), `Dialog.fullscreen` / `showAdaptiveDialog` (Material).
 
 ## 3. Rebuild-Efficient Widgets
 1. Scope state listening narrowly: watch only the slice of state a widget needs, and wrap frequently changing sub-trees in a local listener (`Consumer`, `GetBuilder`, `ValueListenableBuilder`, etc., per the project's state management) instead of rebuilding the whole screen.
