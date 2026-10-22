@@ -1,6 +1,6 @@
 ---
 name: riverpod-app-architecture
-description: Enforces the 3-tier Riverpod architecture, strict layer separation, SRP, and dedicated State models.
+description: Riverpod 3 + freezed 3. Enforces the 3-tier Riverpod architecture, strict layer separation, SRP, and dedicated State models.
 ---
 
 # Riverpod Architecture & State Skill
@@ -41,7 +41,7 @@ Follow this directory structure. Group files by feature, not by type.
 2. **Directory Enforcement:** Inside the feature, use `business_logic/`, `model/`, and `view/` (with an optional `view/widgets/`).
 3. **Layer Separation:**
    - The `view` layer must not make direct API calls or contain business logic.
-   - The `business_logic` layer must not import Flutter UI libraries (`material.dart`, `forui.dart`). It should be purely Dart logic.
+   - The `business_logic` layer must not import Flutter UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`). It should be purely Dart logic.
 
 ## 3. State Management (Riverpod) Data Flow
 
@@ -54,6 +54,16 @@ Data and logic flow through a 3-tier provider architecture inside `business_logi
    - Expose Notifier data through a dedicated **State model** (e.g., `FeatureState`) defined in `model/feature_state.dart`.
    - Prefer a State model over loose primitives once a notifier holds more than one value; a single `bool`/`int` notifier is fine. Use `AsyncValue<FeatureState>` (via `AsyncNotifier`) for asynchronous state.
 
+### Riverpod 3 Rules
+Verified against riverpod 3.4 and freezed 3.2. If the project pins older versions, check `pubspec.lock` and read the installed source.
+
+- **Notifiers only:** Use `Notifier`/`AsyncNotifier` (or `@riverpod` codegen; follow whichever style the project already uses). `StateProvider`, `StateNotifierProvider`, and `ChangeNotifierProvider` are legacy (only importable from `legacy.dart`); don't use them in new code. `FamilyNotifier` was removed: pass family arguments through the notifier's constructor (or codegen parameters).
+- **Check `ref.mounted` after `await`:** Notifiers can be disposed or rebuilt mid-call. After every `await` in a notifier method, `if (!ref.mounted) return;` before touching `state`.
+- **Reading `AsyncValue`:** Prefer `switch` pattern matching (`AsyncData(:final value)`, `AsyncError(:final error)`, `AsyncLoading()`); `.when` still works. `.value` returns `null` while in error, and `valueOrNull` no longer exists.
+- **Errors:** Errors rethrown through `ref.watch`/`ref.read` arrive wrapped in `ProviderException`. Unwrap it before matching on domain exceptions.
+- **Retry:** Failed providers retry automatically. Configure via `ProviderScope(retry: ...)` or per provider; disable it for errors that won't recover (e.g., validation).
+- **Experimental:** Mutations (`riverpod/experimental/mutation.dart`) and offline persistence (`experimental/persist.dart`) are opt-in and unstable. Use them only if the project already does.
+
 ## 4. Core Coding Principles
 
 1. **Single Responsibility Principle (SRP):**
@@ -65,7 +75,7 @@ Data and logic flow through a 3-tier provider architecture inside `business_logi
    - **Chain them:** `Notifier` depends on `Service`. `Service` depends on `Datasource`. `Datasource` depends on core clients (like a `dioProvider`).
 3. **Immutability First:**
    - Never mutate state in place.
-   - All state classes (`FeatureState`) and data models must use the `@freezed` package.
+   - All state classes (`FeatureState`) and data models use `@freezed`. In freezed 3, declare them as `abstract class FeatureState with _$FeatureState` (or `sealed class` for unions).
    - Always use `.copyWith()` to emit new state instances from the Notifier.
 4. **Error Handling & Propagation:**
    - Catch raw exceptions (e.g., Dio exceptions) in the **Datasource** layer.
@@ -77,6 +87,6 @@ Data and logic flow through a 3-tier provider architecture inside `business_logi
 
 Keep business logic and calculations out of UI widgets (`view/`) and Notifier classes. Choose the location by data dependencies:
 
-1. **Pure Domain Logic (Level 1):** If the calculation _only_ requires data that already exists inside a specific model (e.g., checking if a `TimeOfDay` falls within a worker's `shiftStart` and `shiftEnd`), write it as a custom method or getter directly inside the `@freezed` model class in the `model/` directory.
+1. **Pure Domain Logic (Level 1):** If the calculation _only_ requires data that already exists inside a specific model (e.g., checking if a `TimeOfDay` falls within a worker's `shiftStart` and `shiftEnd`), write it as a custom method or getter directly inside the `@freezed` model class in the `model/` directory. Adding members requires a private constructor: `const FeatureModel._();`.
 2. **Reusable Pure Functions (Level 2):** If the logic is a complex mathematical, formatting, or date-time calculation that does not rely on application state, write it as a pure function or extension method inside `lib/core/utils/` so it can be independently tested and reused.
 3. **Stateful Business Rules (Level 3):** If the logic requires external context, database reads, or comparing multiple pieces of state (e.g., checking the database for a worker's active assignments to determine real-time availability), place it in the **Service** provider layer. The Service must inject the required Datasources, perform the calculation, and return the resolved data to the Notifier.
