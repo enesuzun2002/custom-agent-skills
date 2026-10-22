@@ -9,6 +9,8 @@ description: Enforces the 3-tier GetX/ModelHelper architecture, strict layer sep
 
 Load this skill when the user asks to create a new feature, scaffold folders, write business logic, implement state management (using GetX and ModelHelper), or structure data flow in the WorkAppy codebase.
 
+> **Version note:** Written for `get` 4.7.x. `get` 5 changes APIs and has not been verified; check `pubspec.lock` and read the installed source if the project uses it.
+
 ---
 
 ## 1. Directory Structure (Feature-First)
@@ -39,7 +41,7 @@ Follow this directory structure. Group files by feature under the `features/` di
 2. **Directory Enforcement:** Inside the feature, separate directories into `business_logic/`, `screens/`, `widgets/`, and `utils/`.
 3. **Strict Layer Separation:**
    - **View Layer (`screens/`, `widgets/`):** Must NEVER make direct database/Firebase calls or contain core business logic. It reads state from the GetX Controller and registers callbacks.
-   - **Business Logic Layer (`business_logic/`):** Must NEVER import heavy UI libraries (`material.dart`, `forui.dart`). It should rely on pure Dart logic and GetX controllers/state management.
+   - **Business Logic Layer (`business_logic/`):** Must NEVER import heavy UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`). It should rely on pure Dart logic and GetX controllers/state management.
 
 ---
 
