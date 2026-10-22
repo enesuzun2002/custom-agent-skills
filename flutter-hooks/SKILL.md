@@ -33,7 +33,12 @@ Use standard hooks to handle common controller lifecycles. Do not manually insta
 * **Tab Controllers:** Use `useTabController()` for tab-based navigation configurations.
 * **Local Simple State:** Use `useState(initialValue)` for simple local state that does not need a full state notifier (e.g., password visibility toggles, simple boolean flags).
 * **Side Effects:** Use `useEffect(effect, keys)` to run initialization or side effects. The clean-up callback returned by `effect` acts as the `dispose` block.
-* **Memoized Computations:** Use `useMemoized(valueBuilder, keys)` to cache expensive operations or instances across builds.
+* **Memoized Computations:** Use `useMemoized(valueBuilder, keys)` to cache expensive operations or instances across builds; `useCallback(fn, keys)` for stable callbacks.
+* **Listening & Debouncing:** `useValueListenable(listenable)` rebuilds on changes; `useOnListenableChange(listenable, callback)` runs a callback without rebuilding; `useDebounced(value, duration)` returns the value after it stops changing. Don't hand-roll `Timer` debouncing.
+* **Other Lifecycles:** `usePageController`, `useSearchController`, `useAppLifecycleState` / `useOnAppLifecycleStateChange`, `useOnStreamChange`, `useAutomaticKeepAlive`, `usePrevious`.
+* **Deprecated:** `useIsMounted` → check `context.mounted`; `useExpansionTileController` → `useExpansibleController`; `useMaterialStatesController` → `useWidgetStatesController`.
+
+Verified against flutter_hooks 0.21 and hooks_riverpod 3.4.
 
 ---
 
@@ -44,14 +49,13 @@ If the **`riverpod-app-architecture`** skill is installed or if the project uses
 ### Rules of Hooks + Riverpod
 1. **Extend `HookConsumerWidget`:** Replace both `ConsumerWidget` and `HookWidget` with `HookConsumerWidget`.
 2. **Accessing Ref:** Implement the build method as `Widget build(BuildContext context, WidgetRef ref)`. You can call hooks and read/watch providers in the same block.
-3. **Stateful Hook Consumer:** For rare cases that require native stateful lifecycles along with hooks and providers, extend `StatefulHookConsumerWidget` and its state class must extend `HookConsumerState`.
+3. **Stateful Hook Consumer:** For rare cases that require native stateful lifecycles along with hooks and providers, extend `StatefulHookConsumerWidget`; its state class extends `ConsumerState<T>` and can call hooks in `build`.
 4. **Local Consumption:** Use `HookConsumer` for inline scope-limited consumer widgets that need access to both hooks and providers without rewriting the parent widget structure.
 
 ### Code Sample: Standard HookConsumerWidget
 ```dart
-import 'dart:async';
-
-import 'package:flutter/material.dart';
+// Use the project's Material import: package:material_ui/material_ui.dart or package:flutter/material.dart
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -60,28 +64,19 @@ class SearchInputWidget extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Riverpod Provider watches (searchProvider is a Notifier exposing setQuery)
-    final searchResults = ref.watch(searchProvider);
-
-    // 2. Flutter Hooks for local UI controller lifecycles
+    // 1. Flutter Hooks for local UI controller lifecycles
     final controller = useTextEditingController();
     final focusNode = useFocusNode();
 
-    // 3. Side effects: debounce query updates, cancel the timer on dispose
+    // 2. Debounce the typed text, then push it to the Notifier (searchProvider exposes setQuery)
+    final text = useValueListenable(controller).text;
+    final debouncedText = useDebounced(text, AppDurations.debounce);
     useEffect(() {
-      Timer? debounce;
-      void listener() {
-        debounce?.cancel();
-        debounce = Timer(AppDurations.debounce, () {
-          ref.read(searchProvider.notifier).setQuery(controller.text);
-        });
+      if (debouncedText != null) {
+        ref.read(searchProvider.notifier).setQuery(debouncedText);
       }
-      controller.addListener(listener);
-      return () {
-        debounce?.cancel();
-        controller.removeListener(listener);
-      };
-    }, [controller]);
+      return null;
+    }, [debouncedText]);
 
     return TextField(
       controller: controller,
