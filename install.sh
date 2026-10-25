@@ -147,13 +147,14 @@ echo "  [1] .cursorrules (Cursor IDE)"
 echo "  [2] .windsurfrules (Windsurf IDE)"
 echo "  [3] .clinerules (Cline, Roo Code)"
 echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
-echo "  [5] .agents/skills/ (Antigravity IDE - Local Project)"
+echo "  [5] .agents/skills/ (Antigravity IDE & Codex - Local Project)"
 echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
 echo "  [7] .claude/skills/ (Claude Code & OpenCode - Local Project)"
 echo "  [8] ~/.claude/skills/ (Claude Code & OpenCode - Global)"
-echo "  [9] AGENTS.md (OpenCode)"
+echo "  [9] AGENTS.md (OpenCode & Codex)"
 echo "  [10] CLAUDE.md (Claude Code)"
-read -p "Select format (1-10, default: 1): " OUT_FORMAT
+echo "  [11] ~/.agents/skills/ (Codex - Global)"
+read -p "Select format (1-11, default: 1): " OUT_FORMAT
 OUT_FORMAT="${OUT_FORMAT:-1}"
 
 OUT_FILE=""
@@ -188,6 +189,9 @@ case $OUT_FORMAT in
   10)
     OUT_FILE="CLAUDE.md"
     ;;
+  11)
+    OUT_FILE="global-codex"
+    ;;
   *)
     echo -e "${RED}[Error] Invalid option selected.${NC}"
     exit 1
@@ -197,7 +201,7 @@ esac
 if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
   if [ "$OUT_FORMAT" -eq 5 ]; then
     DEST_DIR="$TARGET_PATH/.agents/skills"
-    AGENT_NAME="Antigravity"
+    AGENT_NAME="Antigravity & Codex"
   else
     DEST_DIR="$TARGET_PATH/.claude/skills"
     AGENT_NAME="Claude Code & OpenCode"
@@ -211,10 +215,13 @@ if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
     cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR/"
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
-elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ]; then
+elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ] || [ "$OUT_FORMAT" -eq 11 ]; then
   if [ "$OUT_FORMAT" -eq 6 ]; then
     DEST_DIR_CONFIG="$HOME/.gemini/config/skills"
     AGENT_NAME="Antigravity"
+  elif [ "$OUT_FORMAT" -eq 11 ]; then
+    DEST_DIR_CONFIG="$HOME/.agents/skills"
+    AGENT_NAME="Codex"
   else
     DEST_DIR_CONFIG="$HOME/.claude/skills"
     AGENT_NAME="Claude Code & OpenCode"
@@ -254,6 +261,11 @@ else
   done
 
   echo -e "${GREEN}[Success] Skills successfully bundled and written to $DEST_PATH!${NC}"
+
+  # Codex stops reading AGENTS.md after project_doc_max_bytes (32 KiB by default)
+  if [ "$OUT_FORMAT" -eq 9 ] && [ "$(wc -c < "$DEST_PATH")" -gt 32768 ]; then
+    echo -e "${YELLOW}[Warning] $OUT_FILE is larger than 32 KiB. Codex truncates it by default; use option 5 or 11 (skill folders) or raise project_doc_max_bytes in ~/.codex/config.toml.${NC}"
+  fi
 fi
 
 echo ""
@@ -313,9 +325,12 @@ if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
     3) write_ignore_file "$TARGET_PATH/.clineignore" ;;
     5|6)
       write_ignore_file "$TARGET_PATH/.geminiignore"
-      merge_json "$HOME/.gemini/antigravity-cli/settings.json" \
-        '.ignorePatterns = ((.ignorePatterns // []) + $p | unique) | .verbosity //= "low"' \
-        --argjson p "$PATTERNS_JSON"
+      # Option 5 is shared with Codex; only touch the global Antigravity settings when Antigravity is set up
+      if [ "$OUT_FORMAT" -eq 6 ] || [ -d "$HOME/.gemini" ]; then
+        merge_json "$HOME/.gemini/antigravity-cli/settings.json" \
+          '.ignorePatterns = ((.ignorePatterns // []) + $p | unique) | .verbosity //= "low"' \
+          --argjson p "$PATTERNS_JSON"
+      fi
       ;;
     7|8|10)
       # Deny rules block the Read tool outright, not just search

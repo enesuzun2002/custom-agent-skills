@@ -6,7 +6,7 @@
 [![ForUI](https://img.shields.io/badge/UI_System-ForUI-FF5A5F?style=for-the-badge)](https://pub.dev/packages/forui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-A high-performance, production-grade library of **Custom AI Coding Skills** tailored specifically for Flutter development. These skills enforce modularity, absolute separation of concerns, modern declarative routing, rigorous networking standards, beautiful UI design tokens, and clean git commit conventions when using AI coding assistants like **Antigravity, Cursor, Windsurf, Cline, Roo Code, or GitHub Copilot**.
+A high-performance, production-grade library of **Custom AI Coding Skills** tailored specifically for Flutter development. These skills enforce modularity, absolute separation of concerns, modern declarative routing, rigorous networking standards, beautiful UI design tokens, and clean git commit conventions when using AI coding assistants like **Claude Code, Codex, OpenCode, Antigravity, Cursor, Windsurf, Cline, Roo Code, or GitHub Copilot**.
 
 ---
 
@@ -27,7 +27,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
-    - [Antigravity IDE & Agentic Workspace (`.agents/skills/`)](#antigravity-ide--agentic-workspace-agentsskills)
+    - [Antigravity IDE, Codex & Agentic Workspace (`.agents/skills/`)](#antigravity-ide-codex--agentic-workspace-agentsskills)
     - [Cursor IDE (`.cursorrules`)](#cursor-ide-cursorrules)
     - [Windsurf IDE (`.windsurfrules`)](#windsurf-ide-windsurfrules)
     - [Cline & Roo Code (`.clinerules`)](#cline--roo-code-clinerules)
@@ -234,12 +234,13 @@ This repository includes an interactive terminal installer [`install.sh`](instal
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
      - `3` ➡️ **Cline / Roo Code** (`.clinerules` file)
      - `4` ➡️ **GitHub Copilot** (`.github/copilot-instructions.md` file)
-     - `5` ➡️ **Antigravity & Agentic Workspaces** (local `.agents/skills/` folder)
+     - `5` ➡️ **Antigravity, Codex & Agentic Workspaces** (local `.agents/skills/` folder)
      - `6` ➡️ **Antigravity CLI & IDE** (global `~/.gemini/config/skills/` directory)
      - `7` ➡️ **Claude Code & OpenCode** (local `.claude/skills/` folder)
      - `8` ➡️ **Claude Code & OpenCode** (global `~/.claude/skills/` directory)
-     - `9` ➡️ **OpenCode** (compiled `AGENTS.md` file)
+     - `9` ➡️ **OpenCode & Codex** (compiled `AGENTS.md` file)
      - `10` ➡️ **Claude Code** (compiled `CLAUDE.md` file)
+     - `11` ➡️ **Codex** (global `~/.agents/skills/` directory)
    - Choose whether to write **generated code exclusions** for the selected harness (see below).
 
 ---
@@ -248,8 +249,8 @@ This repository includes an interactive terminal installer [`install.sh`](instal
 
 Based on your development stack, you can set up these custom instructions manually:
 
-#### Antigravity IDE & Agentic Workspace (`.agents/skills/`)
-Antigravity and standard agentic environments recognize skills stored inside the `.agents/skills/` folder of your project root. 
+#### Antigravity IDE, Codex & Agentic Workspace (`.agents/skills/`)
+Antigravity, Codex, and standard agentic environments recognize skills stored inside the `.agents/skills/` folder of your project root. Codex also loads skills from `~/.agents/skills/` for all projects.
 To install manually:
 1. Create the `.agents/skills/` directory inside your target project root:
    ```bash
@@ -316,14 +317,16 @@ To customize **GitHub Copilot** behavior:
    ```
 3. Concatenate and save your custom skills into `.github/copilot-instructions.md`.
 
-#### OpenCode (`AGENTS.md`)
-To guide **OpenCode**:
+#### OpenCode & Codex (`AGENTS.md`)
+To guide **OpenCode** or **Codex**:
 1. Concatenate the desired `SKILL.md` files.
 2. Save them to an `AGENTS.md` file in the root of your project directory:
    ```bash
    touch AGENTS.md
    ```
-3. OpenCode will automatically load the rules from this file.
+3. OpenCode and Codex will automatically load the rules from this file.
+
+> Codex reads only the first 32 KiB of `AGENTS.md` by default (`project_doc_max_bytes`). For more than a few skills, prefer the `.agents/skills/` folders, which Codex loads on demand.
 
 #### Claude Code (`CLAUDE.md`)
 To guide **Claude Code**:
@@ -347,7 +350,8 @@ Generated files (`*.g.dart`, `*.freezed.dart`, `build/`, ...) waste context and 
 | Claude Code | `.claude/settings.json` → `permissions.deny: ["Read(**/*.g.dart)", ...]` |
 | OpenCode | `opencode.json` → `permission.read: {"*.g.dart": "deny", ...}` |
 | Cursor / Windsurf / Cline | `.cursorignore` / `.codeiumignore` / `.clineignore` |
-| Antigravity | `.geminiignore` + `ignorePatterns` in `~/.gemini/antigravity-cli/settings.json` |
+| Antigravity | `.geminiignore` + `ignorePatterns` in `~/.gemini/antigravity-cli/settings.json` (skipped for option 5 when `~/.gemini` doesn't exist) |
+| Codex | `.ignore` only (Codex searches with ripgrep) |
 
 JSON merges require `jq`.
 
