@@ -32,6 +32,10 @@ Screens must scale across mobile, tablet, and web without breaking or stretching
 1. Scope state listening narrowly: watch only the slice of state a widget needs, and wrap frequently changing sub-trees in a local listener (`Consumer`, `GetBuilder`, `ValueListenableBuilder`, etc., per the project's state management) instead of rebuilding the whole screen.
 2. Mark widgets and values that don't depend on runtime data as `const`.
 3. Extract large `build` methods into smaller widget classes rather than helper methods returning widgets, so Flutter can skip rebuilding unchanged parts.
+4. **One widget per file:** Every extracted widget class goes into its own file named after it (`OrderSummaryCard` → `order_summary_card.dart`), never into the screen's file next to the screen. A file holds one widget plus its `State` class. Placement:
+   - Used by one feature: that feature's widgets folder (`view/widgets/` with Riverpod, `widgets/` with GetX), even if it's used on a single screen.
+   - Used by 2+ features: the shared widgets folder (e.g., `lib/core/widgets/`).
+   Make the extracted class public so the screen can import it. Don't keep it as a private `_Widget` in the screen file.
 
 ## 4. Reuse Before Building
 1. Before creating a widget, search the shared widgets folder (e.g., `lib/core/widgets/`) and the other features' `widgets/` for one that already covers it (empty, error, and loading states, cards, list tiles, form fields). Reuse it, or extend it with a parameter.

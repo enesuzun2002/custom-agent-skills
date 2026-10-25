@@ -39,7 +39,7 @@ Follow this directory structure. Group files by feature under the `features/` di
 ## 2. Architectural Rules
 
 1. **Feature-First Structure:** All new domains must be created in `lib/product/features/<feature_name>/`.
-2. **Directory Enforcement:** Inside the feature, separate directories into `business_logic/`, `screens/`, `widgets/`, and `utils/`.
+2. **Directory Enforcement:** Inside the feature, separate directories into `business_logic/`, `screens/`, `widgets/`, and `utils/`. Every widget extracted from a screen gets its own file in the feature's `widgets/` folder, never inside the screen file (see `flutter-core-ui`).
 3. **Strict Layer Separation:**
    - **View Layer (`screens/`, `widgets/`):** Must NEVER make direct database/Firebase calls or contain core business logic. It reads state from the GetX Controller and registers callbacks.
    - **Business Logic Layer (`business_logic/`):** Must NEVER import heavy UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`). It should rely on pure Dart logic and GetX controllers/state management.

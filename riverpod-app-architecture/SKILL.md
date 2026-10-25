@@ -40,7 +40,7 @@ Follow this directory structure. Group files by feature, not by type.
 ## 2. Architectural Rules
 
 1. **Feature-First Structure:** All new domains must be created in `lib/features/<feature_name>/`.
-2. **Directory Enforcement:** Inside the feature, use `business_logic/`, `model/`, and `view/` (with an optional `view/widgets/`).
+2. **Directory Enforcement:** Inside the feature, use `business_logic/`, `model/`, and `view/`. Screens go directly in `view/`; every widget extracted from a screen gets its own file in `view/widgets/` (see `flutter-core-ui`).
 3. **Model Placement:** Models and State models live in the feature's `model/` folder. When a second feature needs a model (e.g., `User`), move it to `lib/core/models/` instead of copying it or importing across features. State models always stay with their feature.
 4. **One model per file:** Each model gets its own file named after it (`User` → `user.dart`, with its `part` files). Never collect models into a single `models.dart` / `shared_models.dart` file. Only a sealed union's variants, or a small enum used by that model alone, may share its file. A barrel file that only `export`s model files is fine if the project already uses barrels.
 5. **Layer Separation:**

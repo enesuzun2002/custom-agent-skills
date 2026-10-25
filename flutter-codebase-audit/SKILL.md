@@ -29,6 +29,7 @@ Run these first and fold their output into the findings instead of re-discoverin
 Check the rules of the skills installed alongside this one (look in `.claude/skills/`, `.agents/skills/`, or the bundled rules file). Common checks:
 - **Architecture:** UI imports (`material.dart`, `material_ui.dart`, `forui.dart`) in `business_logic/`; API/database calls in views; state mutated in place; legacy Riverpod providers (`StateProvider`, `StateNotifierProvider`).
 - **Models:** Several models defined in one file (e.g., a `models.dart` holding every shared model); one feature importing another feature's `model/` folder instead of a model in `lib/core/models/`.
+- **Widget files:** More than one widget class in a file (besides a widget's own `State`), e.g., a screen file that also defines its extracted sub-widgets or private `_Widget` classes. Each should move to its own file in the feature's widgets folder or the shared widgets folder.
 - **UI:** Hardcoded `Colors.*` / hex colors and magic spacing; `MediaQuery.of(context).size`; Material widgets where the design system (forui) has an equivalent; mixed `material.dart` and `material_ui.dart` imports.
 - **Data & routing:** `Navigator.push` for screens; hardcoded route strings; `Dio()` created inside datasources; Hive boxes opened in business logic; more than one `@GenerateAdapters` annotation, or `hive_adapters.g.yaml` not committed.
 - **Supabase:** `Supabase.instance` outside `lib/core/`; secret key or credentials in the app; `select()` without explicit columns; public URLs stored instead of object paths.

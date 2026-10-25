@@ -90,6 +90,7 @@ Each directory in this repository represents a discrete, specialized skill desig
     - `LayoutBuilder` is used locally for widget-level adaptive switches.
     - Responsive sheet & dialog behavior for mobile vs wide viewports.
   - **Rebuild Efficiency**: Narrow state listening (per the project's state management), `const` widgets, and extracted widget classes.
+  - **One Widget per File**: Extracted widgets never stay in the screen's file. Each gets its own file in the feature's `widgets/` folder (or the shared folder when 2+ features use it).
   - **Reuse Before Building**: Search the shared widgets folder and other features before creating a widget; move a widget to the shared folder instead of copying it.
 
 ---
