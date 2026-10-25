@@ -21,8 +21,8 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [6. Data, Routing & Networking (GoRouter, Dio, Hive)](#6-data-routing--networking-gorouter-dio-hive)
   - [7. Git Commit Standards](#7-git-commit-standards)
   - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
-  - [9. Flutter Hooks & Hooks Riverpod](#8-flutter-hooks--hooks-riverpod)
-  - [10. Supabase Backend](#9-supabase-backend)
+  - [9. Flutter Hooks & Hooks Riverpod](#9-flutter-hooks--hooks-riverpod)
+  - [10. Supabase Backend](#10-supabase-backend)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -41,7 +41,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
 Each directory in this repository represents a discrete, specialized skill designed to govern a particular aspect of Flutter development. Below is a detailed breakdown of each skill's rules, triggers, and architectural influence.
 
 ### 1. Riverpod App Architecture
-* **Directory**: [`riverpod-app-architecture`](file:///home/emurat/Projects/ai/custom-agent-skills/riverpod-app-architecture)
+* **Directory**: [`riverpod-app-architecture`](riverpod-app-architecture)
 * **Trigger Context**: Automatically loaded when creating new features, scaffolding folder structures, writing business logic, implementing state management, or designing data flows.
 * **Core Philosophy**: Enforces a strict, feature-first **3-Tier Architecture** (View ➡️ Service ➡️ Datasource) driven entirely by Riverpod dependency injection and immutable models.
 * **Key Guidelines**:
@@ -60,7 +60,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 2. GetX & ModelHelper Architecture
-* **Directory**: [`getx-modelhelper-architecture`](file:///home/emurat/Projects/ai/custom-agent-skills/getx-modelhelper-architecture)
+* **Directory**: [`getx-modelhelper-architecture`](getx-modelhelper-architecture)
 * **Trigger Context**: Activated when creating a new feature, scaffolding folders, writing business logic, implementing state management, or structuring data flow inside a GetX and ModelHelper project.
 * **Core Philosophy**: Enforces a strict 3-tier architecture separating the View, Controller (GetX), and Model/Database layers, with structured syncing managed by ModelHelper collections.
 * **Key Guidelines**:
@@ -77,7 +77,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 3. Flutter Core UI Baseline
-* **Directory**: [`flutter-core-ui`](file:///home/emurat/Projects/ai/custom-agent-skills/flutter-core-ui)
+* **Directory**: [`flutter-core-ui`](flutter-core-ui)
 * **Trigger Context**: Activated whenever creating or modifying Flutter UI screens, components, widgets, or layouts. Mandatory baseline requirement for all UI work (automatically bundled with `forui-design` and `material-design`).
 * **Core Philosophy**: Establishes a framework-agnostic UI baseline: design tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
 * **Key Guidelines**:
@@ -92,7 +92,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ---
 
 ### 4. ForUI UI & Design System
-* **Directory**: [`forui-design`](file:///home/emurat/Projects/ai/custom-agent-skills/forui-design)
+* **Directory**: [`forui-design`](forui-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, modifying page themes, or defining layouts using the ForUI library.
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Implements strict mapping rules to align the application's look-and-feel with the **ForUI** design system tokens.
@@ -112,19 +112,10 @@ Each directory in this repository represents a discrete, specialized skill desig
     | `DropdownButton` / `TabBar` / `NavigationBar` | **`FSelect`** / **`FTabs`** / **`FBottomNavigationBar`** |
   - **Theme Accessors**: `context.theme.colors`, `context.theme.typography.body.md` / `.display.xl2`, `context.theme.style.borderRadius`, `context.theme.breakpoints`.
 
---- | :--- |
-    | `ElevatedButton` / `TextButton` | **`FButton`** |
-    | `TextField` / `TextFormField` | **`FTextField`** |
-    | `Card` | **`FCard`** |
-    | `Dialog` / `AlertDialog` | **`FDialog`** |
-    | `Switch` / `Checkbox` / `Radio` | **`FSwitch`** / **`FCheckbox`** / **`FRadio`** |
-    | `Divider` | **`FDivider`** |
-    | `showModalBottomSheet` | **`showFSheet`** |
-
 ---
 
 ### 5. Material UI & Responsive Design (Material 3)
-* **Directory**: [`material-design`](file:///home/emurat/Projects/ai/custom-agent-skills/material-design)
+* **Directory**: [`material-design`](material-design)
 * **Trigger Context**: Activated when building UI screens, creating widgets, styling components, or organizing layouts in standard Flutter projects utilizing standard Material Design 3 instead of ForUI.
 * **Prerequisite**: Requires and extends `flutter-core-ui`.
 * **Core Philosophy**: Governs layout visual aesthetics and screen structures to enforce Material 3 tokens, dynamic theme behaviors, and precise multi-screen responsiveness.
@@ -137,8 +128,8 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 5. Data, Routing & Networking (GoRouter, Dio, Hive)
-* **Directory**: [`data-gorouter`](file:///home/emurat/Projects/flutter/custom-flutter-skills/data-gorouter)
+### 6. Data, Routing & Networking (GoRouter, Dio, Hive)
+* **Directory**: [`data-gorouter`](data-gorouter)
 * **Trigger Context**: Activated when handling routing/navigation, configuring HTTP requests, setting up networking interceptors, or handling local storage caching.
 * **Key Guidelines**:
   - **Declarative Navigation**: Native Flutter routing (e.g. `Navigator.push`) is strictly forbidden. All routing must be driven by `go_router` methods (`context.push`, `context.go`).
@@ -150,8 +141,8 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 6. Git Commit Standards
-* **Directory**: [`git-commit-standards`](file:///home/emurat/Projects/flutter/custom-flutter-skills/git-commit-standards)
+### 7. Git Commit Standards
+* **Directory**: [`git-commit-standards`](git-commit-standards)
 * **Trigger Context**: Evaluated automatically when generating git commits, review changes, staging modifications, or asking the AI to draft commit messages.
 * **Core Philosophy**: Standardizes your version control timeline by mandating feature-scoped, lowercase, imperative commit messages.
 * **Key Guidelines**:
@@ -173,7 +164,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 7. Token Efficiency & Command Wrapping
+### 8. Token Efficiency & Command Wrapping
 * **Directory**: [`token-efficiency`](token-efficiency)
 * **Trigger Context**: Shell commands, file reads, and response style.
 * **Key Guidelines**:
@@ -183,8 +174,8 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 8. Flutter Hooks & Hooks Riverpod
-* **Directory**: [`flutter-hooks`](file:///home/emurat/Projects/flutter/custom-flutter-skills/flutter-hooks)
+### 9. Flutter Hooks & Hooks Riverpod
+* **Directory**: [`flutter-hooks`](flutter-hooks)
 * **Trigger Context**: Activated when writing/modifying local widget states, implementing controllers, using hooks, or integrating hooks with global state management.
 * **Core Philosophy**: Promotes the use of Flutter Hooks to eliminate standard `StatefulWidget` lifecycle boilerplate, and leverages `hooks_riverpod` (specifically `HookConsumerWidget`) if Riverpod state management is present in the workspace.
 * **Key Guidelines**:
@@ -195,7 +186,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
-### 9. Supabase Backend
+### 10. Supabase Backend
 * **Directory**: [`supabase-flutter`](supabase-flutter)
 * **Trigger Context**: Activated when setting up Supabase, implementing auth/sessions, querying tables, handling file storage, or calling edge functions.
 * **Core Philosophy**: Treats Supabase as a datasource behind the project's architecture, with Row Level Security as the real security boundary and every secret kept server-side.
@@ -211,7 +202,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
-This repository includes an interactive terminal installer [`install.sh`](file:///home/emurat/Projects/flutter/custom-flutter-skills/install.sh) that allows you to easily bundle or copy selected skills directly into your targeted Flutter project workspace.
+This repository includes an interactive terminal installer [`install.sh`](install.sh) that allows you to easily bundle or copy selected skills directly into your targeted Flutter project workspace.
 
 1. Open your terminal in this repository folder.
 2. Run the installer script:
