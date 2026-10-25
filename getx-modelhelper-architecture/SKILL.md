@@ -98,7 +98,7 @@ Always check and reuse components, utilities, and widgets defined in `focus_core
    - Wrap Firestore/caching operations in `try-catch` blocks.
    - Log errors via `MyLogger.log(...)`.
    - Inform the user of issues using `MySnackBar.showErrorMessage(message: ...)`.
-4. **DRY (Don't Repeat Yourself):** Re-use global list processing extensions and `focus_core` libraries.
+4. **Reuse before writing (DRY):** Before adding a helper, widget, or model, search `focus_core` (section 4), `lib/core/`, and the other features' `business_logic/`, `widgets/`, and `utils/` folders, and reuse or extend what exists. If a second feature needs a feature-local helper, move it to `lib/core/utils/` instead of copying it.
 
 ---
 

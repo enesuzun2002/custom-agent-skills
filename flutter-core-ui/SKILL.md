@@ -1,6 +1,6 @@
 ---
 name: flutter-core-ui
-description: Core baseline rules for Flutter UI development: design tokens, responsive constraints, responsive sheets/dialogs, and rebuild-efficient widgets.
+description: Core baseline rules for Flutter UI development: design tokens, responsive constraints, responsive sheets/dialogs, rebuild-efficient widgets, and widget reuse.
 ---
 
 # Flutter Core UI Baseline Skill
@@ -32,3 +32,8 @@ Screens must scale across mobile, tablet, and web without breaking or stretching
 1. Scope state listening narrowly: watch only the slice of state a widget needs, and wrap frequently changing sub-trees in a local listener (`Consumer`, `GetBuilder`, `ValueListenableBuilder`, etc., per the project's state management) instead of rebuilding the whole screen.
 2. Mark widgets and values that don't depend on runtime data as `const`.
 3. Extract large `build` methods into smaller widget classes rather than helper methods returning widgets, so Flutter can skip rebuilding unchanged parts.
+
+## 4. Reuse Before Building
+1. Before creating a widget, search the shared widgets folder (e.g., `lib/core/widgets/`) and the other features' `widgets/` for one that already covers it (empty, error, and loading states, cards, list tiles, form fields). Reuse it, or extend it with a parameter.
+2. When a second feature needs a feature-local widget, move it to the shared folder instead of copying it.
+3. Prefer the design system's component (forui or Material) over a custom widget.

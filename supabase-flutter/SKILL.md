@@ -27,9 +27,10 @@ Verified against supabase_flutter 2.18 (3.0 is still in dev; don't use its APIs)
 1. **RLS is the security boundary:** Every table in an exposed schema has RLS enabled with explicit policies (using `auth.uid()`). Client-side `.eq('user_id', ...)` filters are for querying, not security.
 2. **Typed results:** Select explicit columns (`.select('id, title, created_at')`, not `select()` / `*` in production code) and map rows to `freezed` / `json_serializable` models (or `fromMap` models) inside the datasource. Raw `Map<String, dynamic>` never leaves the datasource.
 3. **Query shape:** Use `.single()` when exactly one row must exist and `.maybeSingle()` when it may not. Paginate lists with `.range(from, to)` and order them deterministically with `.order(...)`. Fetch related rows with embedded selects (`'*, author:profiles(name)'`) instead of N+1 queries.
-4. **Server logic:** Multi-step or transactional writes go in Postgres functions called with `client.rpc('fn_name', params: {...})`, not in chained client calls.
-5. **Errors:** Catch `PostgrestException` (`code`, `message`, `details`) in the datasource. A `42501` error on writes, or an unexpectedly empty result on reads, usually means an RLS policy is missing, not a client bug.
-6. **Schema changes:** Keep schema, policies, and functions in `supabase/migrations/` via the Supabase CLI (`supabase migration new`, `supabase db push`). Don't edit production schema only through the dashboard.
+4. **Reuse first:** Before adding a query or datasource, search the existing datasources for the same table and extend them. Before writing a new Postgres function, check `supabase/migrations/` for one that already does the job.
+5. **Server logic:** Multi-step or transactional writes go in Postgres functions called with `client.rpc('fn_name', params: {...})`, not in chained client calls.
+6. **Errors:** Catch `PostgrestException` (`code`, `message`, `details`) in the datasource. A `42501` error on writes, or an unexpectedly empty result on reads, usually means an RLS policy is missing, not a client bug.
+7. **Schema changes:** Keep schema, policies, and functions in `supabase/migrations/` via the Supabase CLI (`supabase migration new`, `supabase db push`). Don't edit production schema only through the dashboard.
 
 ## 4. Storage
 1. **Store paths, not URLs:** Persist the object path (e.g., `<user_id>/<uuid>.jpg`) in the database and resolve URLs when displaying them.

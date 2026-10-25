@@ -81,7 +81,7 @@ Verified against riverpod 3.4 and freezed 3.2. If the project pins older version
    - Catch raw exceptions (e.g., Dio exceptions) in the **Datasource** layer.
    - The **Service** layer maps these to custom domain-specific exceptions.
    - The **Notifier** layer catches domain exceptions and safely updates the `AsyncValue.error` state. Do not leave raw `try/catch` blocks that just `print()` to the console.
-5. **DRY:** If the same parsing or validation logic appears twice, extract it into a pure function in `lib/core/utils/`.
+5. **Reuse before writing (DRY):** Before adding a helper, extension, model, or provider, search `lib/core/utils/`, `lib/core/api/`, and the other features' `business_logic/` and `model/` folders for one that already does the job, and reuse or extend it. If the same parsing or validation logic would appear twice, extract it into a pure function in `lib/core/utils/`. If a second feature needs a feature-local helper, move it to `lib/core/` instead of copying it.
 
 ## 5. Business Logic Placement
 

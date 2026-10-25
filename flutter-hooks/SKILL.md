@@ -36,6 +36,7 @@ Use standard hooks to handle common controller lifecycles. Do not manually insta
 * **Memoized Computations:** Use `useMemoized(valueBuilder, keys)` to cache expensive operations or instances across builds; `useCallback(fn, keys)` for stable callbacks.
 * **Listening & Debouncing:** `useValueListenable(listenable)` rebuilds on changes; `useOnListenableChange(listenable, callback)` runs a callback without rebuilding; `useDebounced(value, duration)` returns the value after it stops changing. Don't hand-roll `Timer` debouncing.
 * **Other Lifecycles:** `usePageController`, `useSearchController`, `useAppLifecycleState` / `useOnAppLifecycleStateChange`, `useOnStreamChange`, `useAutomaticKeepAlive`, `usePrevious`.
+* **Custom Hooks:** Before writing one, check the built-ins above and the project's shared hooks (e.g., `lib/core/hooks/`). Extract a custom `use*` function when the same hook combination appears in two widgets.
 * **Deprecated:** `useIsMounted` → check `context.mounted`; `useExpansionTileController` → `useExpansibleController`; `useMaterialStatesController` → `useWidgetStatesController`.
 
 Verified against flutter_hooks 0.21 and hooks_riverpod 3.4.
