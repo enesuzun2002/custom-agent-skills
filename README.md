@@ -47,7 +47,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Trigger Context**: Automatically loaded when creating new features, scaffolding folder structures, writing business logic, implementing state management, or designing data flows.
 * **Core Philosophy**: Enforces a strict, feature-first **3-Tier Architecture** (View ➡️ Service ➡️ Datasource) driven entirely by Riverpod dependency injection and immutable models.
 * **Key Guidelines**:
-  - **Feature-First Structure**: Group files by feature (e.g., `features/authentication/...`), never by type (e.g., placing all models in a global folder).
+  - **Feature-First Structure**: Group files by feature (e.g., `features/authentication/...`), never by type (e.g., placing all models in a global folder). Only models shared by 2+ features move to `lib/core/models/`.
   - **Strict Layer Separation**:
     - **View Layer**: Purely reactive UI (`ConsumerWidget` or `ConsumerStatefulWidget`). Never contains business logic, calculations, or direct API calls.
     - **Business Logic Layer**: Pure Dart logic. Strictly forbidden from importing Flutter UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`).
@@ -140,7 +140,7 @@ Each directory in this repository represents a discrete, specialized skill desig
     - All routes and the global `GoRouter` instance must be defined in `lib/core/routing/app_router.dart`.
     - Route paths must never be hardcoded strings in screens. They must use predefined constants (e.g., `context.go(AppRoutes.login)`).
   - **Networking (Dio)**: Direct instantiation of the `Dio` client inside datasources is banned. Pre-configured Dio instances must be injected via Riverpod (`ref.watch(dioProvider)`), and global rules (authorization headers, error handling, logs) must be managed inside centralized Interceptors.
-  - **Caching (Hive CE)**: Lightweight caching must utilize `hive_ce` and `hive_ce_flutter`, with box initializations wrapped dynamically in Riverpod providers for absolute clean testing capabilities.
+  - **Caching (Hive CE)**: Lightweight caching must utilize `hive_ce` and `hive_ce_flutter`, with box initializations wrapped dynamically in Riverpod providers for absolute clean testing capabilities. A single `@GenerateAdapters` annotation lives in `lib/core/storage/hive_adapters.dart`, and the generated `hive_adapters.g.yaml` schema is committed.
 
 ---
 

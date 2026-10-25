@@ -19,6 +19,8 @@ Follow this directory structure. Group files by feature, not by type.
     │   ├── routing/            # GoRouter configuration and route definitions
     │   ├── theme/              # Colors, typography, global ThemeData
     │   ├── constants/          # Design tokens and app-wide constants
+    │   ├── models/             # Models shared by 2+ features (freezed)
+    │   ├── storage/            # Hive CE setup, box providers, hive_adapters.dart
     │   └── utils/              # Helper functions and extensions
     │
     └── features/               # All distinct areas of the app
@@ -39,7 +41,8 @@ Follow this directory structure. Group files by feature, not by type.
 
 1. **Feature-First Structure:** All new domains must be created in `lib/features/<feature_name>/`.
 2. **Directory Enforcement:** Inside the feature, use `business_logic/`, `model/`, and `view/` (with an optional `view/widgets/`).
-3. **Layer Separation:**
+3. **Model Placement:** Models and State models live in the feature's `model/` folder. When a second feature needs a model (e.g., `User`), move it to `lib/core/models/` instead of copying it or importing across features. State models always stay with their feature.
+4. **Layer Separation:**
    - The `view` layer must not make direct API calls or contain business logic.
    - The `business_logic` layer must not import Flutter UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`). It should be purely Dart logic.
 
