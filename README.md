@@ -47,7 +47,7 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Trigger Context**: Automatically loaded when creating new features, scaffolding folder structures, writing business logic, implementing state management, or designing data flows.
 * **Core Philosophy**: Enforces a strict, feature-first **3-Tier Architecture** (View ➡️ Service ➡️ Datasource) driven entirely by Riverpod dependency injection and immutable models.
 * **Key Guidelines**:
-  - **Feature-First Structure**: Group files by feature (e.g., `features/authentication/...`), never by type (e.g., placing all models in a global folder). Only models shared by 2+ features move to `lib/core/models/`.
+  - **Feature-First Structure**: Group files by feature (e.g., `features/authentication/...`), never by type (e.g., placing all models in a global folder). Only models shared by 2+ features move to `lib/core/models/`, one model per file (never a single `models.dart` holding them all).
   - **Strict Layer Separation**:
     - **View Layer**: Purely reactive UI (`ConsumerWidget` or `ConsumerStatefulWidget`). Never contains business logic, calculations, or direct API calls.
     - **Business Logic Layer**: Pure Dart logic. Strictly forbidden from importing Flutter UI libraries (`material.dart`, `material_ui.dart`, `forui.dart`).

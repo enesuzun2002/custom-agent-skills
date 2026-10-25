@@ -25,7 +25,7 @@ Verified against supabase_flutter 2.18 (3.0 is still in dev; don't use its APIs)
 
 ## 3. Database & RLS
 1. **RLS is the security boundary:** Every table in an exposed schema has RLS enabled with explicit policies (using `auth.uid()`). Client-side `.eq('user_id', ...)` filters are for querying, not security.
-2. **Typed results:** Select explicit columns (`.select('id, title, created_at')`, not `select()` / `*` in production code) and map rows to `freezed` / `json_serializable` models (or `fromMap` models) inside the datasource. Raw `Map<String, dynamic>` never leaves the datasource.
+2. **Typed results:** Select explicit columns (`.select('id, title, created_at')`, not `select()` / `*` in production code) and parse rows into typed `freezed` / `json_serializable` models (or `fromMap` models) inside the datasource. Raw `Map<String, dynamic>` never leaves the datasource; if the domain model differs from the row shape, the service maps the DTO to it.
 3. **Query shape:** Use `.single()` when exactly one row must exist and `.maybeSingle()` when it may not. Paginate lists with `.range(from, to)` and order them deterministically with `.order(...)`. Fetch related rows with embedded selects (`'*, author:profiles(name)'`) instead of N+1 queries.
 4. **Reuse first:** Before adding a query or datasource, search the existing datasources for the same table and extend them. Before writing a new Postgres function, check `supabase/migrations/` for one that already does the job.
 5. **Server logic:** Multi-step or transactional writes go in Postgres functions called with `client.rpc('fn_name', params: {...})`, not in chained client calls.

@@ -19,6 +19,7 @@ Follow this directory structure. Group files by feature under the `features/` di
 
     lib/
     ├── core/                   # App-wide shared resources (routing, themes, global utils)
+    │   └── models/             # Models shared by 2+ features
     └── product/
         ├── controller/         # AppController (holds global ModelHelper instances)
         └── features/           # All distinct areas of the app
@@ -63,6 +64,8 @@ Data and logic flow through a strict 3-tier architecture:
 3. **Model Layer (`DatabaseModel`):**
    - All data entities must implement `DatabaseModel` from `package:focus_core/utils/services/db/db_service.dart`.
    - Models must contain standard `toMap()`, `fromMap()`, and `copyWith()` methods for serialization.
+   - **Shared models:** Models live in their feature's `business_logic/`. When a second feature needs a model, move it to `lib/core/models/` instead of copying it or importing across features.
+   - **One model per file:** Each model gets its own file named after it (`User` → `user.dart`). Never collect models into a single `models.dart` / `shared_models.dart` file. Only a sealed union's variants, or a small enum used by that model alone, may share its file. A barrel file that only `export`s model files is fine if the project already uses barrels.
 
 ---
 
