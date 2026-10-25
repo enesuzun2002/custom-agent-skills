@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design" "claude-orchestration")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -136,7 +136,14 @@ if [[ "$INC_AUDIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("flutter-codebase-audit")
 fi
 
-# 7. Token Efficiency & Command Wrapping (rtk)
+# 7. Claude Orchestration (Claude Code only)
+read -p "  Include Claude Orchestration (subagent delegation, Claude Code only)? (y/n, default: n): " INC_ORCH
+INC_ORCH="${INC_ORCH:-n}"
+if [[ "$INC_ORCH" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("claude-orchestration")
+fi
+
+# 8. Token Efficiency & Command Wrapping (rtk)
 read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
@@ -206,6 +213,20 @@ case $OUT_FORMAT in
     exit 1
     ;;
 esac
+
+# claude-orchestration relies on Claude Code's Agent tool; drop it for other harnesses
+if [[ " ${SELECTED_SKILLS[*]} " == *" claude-orchestration "* ]] && [[ ! "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
+  FILTERED=()
+  for skill in "${SELECTED_SKILLS[@]}"; do
+    [ "$skill" != "claude-orchestration" ] && FILTERED+=("$skill")
+  done
+  SELECTED_SKILLS=("${FILTERED[@]}")
+  echo -e "${YELLOW}[Skipped] claude-orchestration only works with Claude Code (options 7, 8, 10).${NC}"
+  if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
+    echo -e "${YELLOW}[Warning] No skills left to install. Exiting without changes.${NC}"
+    exit 0
+  fi
+fi
 
 if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
   if [ "$OUT_FORMAT" -eq 5 ]; then

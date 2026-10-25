@@ -25,6 +25,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [10. Supabase Backend](#10-supabase-backend)
   - [11. Codebase Audit](#11-codebase-audit)
   - [12. Premium Design Direction](#12-premium-design-direction)
+  - [13. Claude Orchestration](#13-claude-orchestration)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -230,6 +231,19 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 13. Claude Orchestration
+* **Directory**: [`claude-orchestration`](claude-orchestration)
+* **Trigger Context**: Any research or implementation task in Claude Code. Only installed for Claude Code outputs (options 7, 8, 10); the installer skips it for other harnesses.
+* **Core Philosophy**: The main model (typically Opus) orchestrates and reviews; token-heavy research and implementation go to cheaper subagents when that costs less than doing it directly.
+* **Key Guidelines**:
+  - **Delegate When It Pays**: Delegate when the agent's reading, searching, and iterating clearly outweigh the brief plus report; small edits in files already in context stay in the main session.
+  - **Model Choice**: `haiku` for well-documented, mechanical, or pattern-following work; `sonnet` for complex or judgment-heavy work; escalate a failed `haiku` unit to `sonnet` instead of retrying.
+  - **Lean Handoffs**: Briefs point to file paths instead of pasting contents; reports stay under ~200 words with no code or full logs.
+  - **Safe Parallelism**: Independent units launch together (for speed, not tokens); parallel implementers own disjoint files or use worktrees.
+  - **Risk-Scaled Review**: Checks run once per batch; full diffs are read for logic changes, samples and greps for mechanical ones; only real problems get fixed.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -244,7 +258,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
    - Provide the path to your target Flutter project.
    - **Architecture**: Pick one of Riverpod, GetX, or none.
    - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically), then optionally add the Premium Design direction on top.
-   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, git commit standards, and token efficiency.
+   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, Claude orchestration, git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -305,6 +319,7 @@ To install manually:
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r premium-design YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r claude-orchestration YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 
