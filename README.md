@@ -22,6 +22,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [7. Git Commit Standards](#7-git-commit-standards)
   - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
   - [9. Flutter Hooks & Hooks Riverpod](#8-flutter-hooks--hooks-riverpod)
+  - [10. Supabase Backend](#9-supabase-backend)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -194,6 +195,19 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 9. Supabase Backend
+* **Directory**: [`supabase-flutter`](supabase-flutter)
+* **Trigger Context**: Activated when setting up Supabase, implementing auth/sessions, querying tables, handling file storage, or calling edge functions.
+* **Core Philosophy**: Treats Supabase as a datasource behind the project's architecture, with Row Level Security as the real security boundary and every secret kept server-side.
+* **Key Guidelines**:
+  - **Setup**: `Supabase.initialize(url:, publishableKey:)` in `main()` (`anonKey` is deprecated), credentials from `--dart-define`, and never the secret key in the app. The `SupabaseClient` is injected via DI and used only in datasources.
+  - **Auth**: `onAuthStateChange` + `currentSession` as the single source of truth, router-level guards, PKCE deep links, native `signInWithIdToken` for Google/Apple, and `AuthException` mapping.
+  - **Database & RLS**: RLS on every table, explicit column selects mapped to typed models, `.single()`/`.maybeSingle()`/`.range()`, `rpc()` for transactional logic, `PostgrestException` handling, and schema in CLI migrations.
+  - **Storage**: Store object paths, not URLs; signed URLs for private buckets; `storage.objects` policies keyed on `auth.uid()`.
+  - **Edge Functions**: `functions.invoke` with automatic JWT; third-party keys and privileged logic live in functions.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -208,7 +222,7 @@ This repository includes an interactive terminal installer [`install.sh`](file:/
    - Provide the path to your target Flutter project.
    - **Architecture**: Pick one of Riverpod, GetX, or none.
    - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically).
-   - **Optional Skills**: Toggle routing/data, Flutter Hooks (defaults on with Riverpod), git commit standards, and token efficiency.
+   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -244,6 +258,7 @@ To install manually:
    cp -r data-gorouter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
 #### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
 Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
@@ -262,6 +277,7 @@ To install manually:
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r token-efficiency YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 

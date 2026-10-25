@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -93,6 +93,13 @@ read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, defau
 INC_DATA="${INC_DATA:-y}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
+fi
+
+# 3b. Supabase Backend
+read -p "  Include Supabase Backend (auth, database, storage, edge functions)? (y/n, default: n): " INC_SUPABASE
+INC_SUPABASE="${INC_SUPABASE:-n}"
+if [[ "$INC_SUPABASE" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("supabase-flutter")
 fi
 
 # 4. Flutter Hooks (defaults on only alongside Riverpod)
