@@ -24,6 +24,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [9. Flutter Hooks & Hooks Riverpod](#9-flutter-hooks--hooks-riverpod)
   - [10. Supabase Backend](#10-supabase-backend)
   - [11. Codebase Audit](#11-codebase-audit)
+  - [12. Premium Design Direction](#12-premium-design-direction)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -214,6 +215,20 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 12. Premium Design Direction
+* **Directory**: [`premium-design`](premium-design)
+* **Trigger Context**: Activated when designing or polishing screens, or when a modern, premium, or more polished look is requested.
+* **Prerequisite**: Layers on `flutter-core-ui` and either `forui-design` or `material-design`; each rule maps to both systems.
+* **Core Philosophy**: Premium comes from restraint and consistency, not decoration. The skill also carries an explicit checklist of the patterns that make UI look AI-generated.
+* **Key Guidelines**:
+  - **Direction First**: One accent, one neutral ramp, one radius character (sharp or soft), one type family, and a chosen density, defined once in the theme.
+  - **Color & Type**: Neutral-first with the accent on ~5–10% of the screen, no decorative gradients or glows, 3–4 text styles per screen, weights 400–600, tabular figures for numbers.
+  - **Layout & Surfaces**: 4-point spacing, grouping by proximity instead of a card around everything, no cards in cards, hairline borders over shadows, concentric radii.
+  - **Motion & States**: 150–250 ms ease-out transitions that animate changes, not arrivals; reduced-motion support; designed loading (skeletons), empty, and error states.
+  - **Copy**: Sentence case, specific verbs, no exclamation marks, emoji, or filler greetings.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -227,7 +242,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
 3. **Follow the Prompts**:
    - Provide the path to your target Flutter project.
    - **Architecture**: Pick one of Riverpod, GetX, or none.
-   - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically).
+   - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically), then optionally add the Premium Design direction on top.
    - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
@@ -267,6 +282,7 @@ To install manually:
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r premium-design YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
 #### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
 Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
@@ -287,6 +303,7 @@ To install manually:
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r premium-design YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 

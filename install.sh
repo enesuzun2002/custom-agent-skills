@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -87,6 +87,15 @@ case $DESIGN in
     ;;
   *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
 esac
+
+# 2b. Premium design direction (builds on the UI baseline)
+if [[ " ${SELECTED_SKILLS[*]} " == *" flutter-core-ui "* ]]; then
+  read -p "  Include Premium Design direction (restrained, non-generic visual style)? (y/n, default: y): " INC_PREMIUM
+  INC_PREMIUM="${INC_PREMIUM:-y}"
+  if [[ "$INC_PREMIUM" =~ ^[Yy]$ ]]; then
+    SELECTED_SKILLS+=("premium-design")
+  fi
+fi
 
 # 3. Data, Routing & Networking (GoRouter, Dio, Hive)
 read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
