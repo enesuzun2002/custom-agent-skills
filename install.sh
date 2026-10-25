@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -120,7 +120,14 @@ if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
-# 6. Token Efficiency & Command Wrapping (rtk)
+# 6. Codebase Audit (on demand)
+read -p "  Include Codebase Audit (duplication, rule compliance, dead code)? (y/n, default: y): " INC_AUDIT
+INC_AUDIT="${INC_AUDIT:-y}"
+if [[ "$INC_AUDIT" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-codebase-audit")
+fi
+
+# 7. Token Efficiency & Command Wrapping (rtk)
 read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
 INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then

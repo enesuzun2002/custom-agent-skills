@@ -23,6 +23,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [8. Token Efficiency & Command Wrapping](#8-token-efficiency--command-wrapping)
   - [9. Flutter Hooks & Hooks Riverpod](#9-flutter-hooks--hooks-riverpod)
   - [10. Supabase Backend](#10-supabase-backend)
+  - [11. Codebase Audit](#11-codebase-audit)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -199,6 +200,19 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 11. Codebase Audit
+* **Directory**: [`flutter-codebase-audit`](flutter-codebase-audit)
+* **Trigger Context**: Loaded only on request: auditing or cleaning up the codebase (or one feature/folder), finding duplicated code, or checking it against the project rules.
+* **Core Philosophy**: Agents rarely repeat code on purpose; they repeat it because they never saw the existing version. The audit is a separate review pass that looks across the codebase, and the other skills carry "reuse before writing" rules that say where to search.
+* **Key Guidelines**:
+  - **Report First**: No edits during the audit; findings are ranked High / Medium / Low with `file:line` and a suggested fix, and only approved ones get fixed.
+  - **Tooling Pass**: `flutter analyze`, `dart fix --dry-run`, and `flutter pub outdated` run first.
+  - **Duplication**: Searches by purpose (formatting, validation, error mapping, near-identical widgets), not just by name, and doesn't merge code that only looks alike.
+  - **Rule Compliance**: Checks the rules of the other installed skills (layer imports, design tokens, routing, Dio, Supabase).
+  - **Dead Code & Dependencies**: Unreferenced files, symbols, and packages.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -213,7 +227,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
    - Provide the path to your target Flutter project.
    - **Architecture**: Pick one of Riverpod, GetX, or none.
    - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically).
-   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), git commit standards, and token efficiency.
+   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -250,6 +264,7 @@ To install manually:
    cp -r git-commit-standards YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
 #### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
 Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
@@ -269,6 +284,7 @@ To install manually:
    cp -r token-efficiency YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-hooks YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 
