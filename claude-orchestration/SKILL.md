@@ -1,6 +1,6 @@
 ---
 name: claude-orchestration
-description: Claude Code only. The main model orchestrates and reviews; token-heavy research and implementation go to cheaper subagents (haiku for well-documented work, sonnet for complex work) when that costs less than doing it directly.
+description: Claude Code only. The main model orchestrates and reviews; token-heavy research and implementation go to cheaper subagents (haiku for read-only/single-file mechanical work, sonnet for multi-file or complex work) when that saves tokens and rate-limit budget.
 ---
 
 # Claude Orchestration Skill
@@ -8,12 +8,12 @@ description: Claude Code only. The main model orchestrates and reviews; token-he
 ## Trigger Context
 Load this skill for research or implementation tasks in Claude Code. It applies to the main session (typically Opus) and governs how work is split, delegated, and reviewed. If you are a subagent, do your task directly and don't spawn further agents.
 
-## 1. Token Economics
-Delegation saves tokens only when it moves work to a cheaper model and keeps bulk output out of the main context. It costs tokens because every subagent starts with no context and has to re-read files, and because the main session pays for writing the brief and reading the report.
+## 1. Token & Rate-Limit Economics
+Delegation saves tokens and flagship quota only when it moves bulk work to a faster/cheaper model and keeps verbose output out of the main context. It costs tokens because every subagent starts with no context and has to re-read files, and because the main session pays for writing the brief and reading the report.
 
 - **Saves:** Reading many files, searching, fetching docs, writing large amounts of code, and fix-the-build iterations, done by `haiku`/`sonnet` with only a short report coming back.
 - **Wastes:** Delegating a task smaller than its brief, re-reading in the main session what an agent already read, long reports full of code or logs, and retrying a weak model on a task it can't do.
-- **Parallel agents** save wall-clock time, not tokens. Run them in parallel when units are independent, but don't split work just to parallelize it.
+- **Parallel agents** save wall-clock time, not tokens, and spike concurrent RPM. Run independent units in small batches rather than launching many agents at once.
 
 ## 2. When to Delegate
 Delegate when the subagent's work (reading, searching, iterating, writing) is clearly larger than the brief plus the report. Typical cases:
@@ -31,19 +31,19 @@ Set `model` on every Agent call, using the aliases `haiku`, `sonnet`, or `opus` 
 
 | Use | Model | Examples |
 | :--- | :--- | :--- |
-| Well-documented, mechanical, or pattern-following work | `haiku` | Finding files and usages; looking up a known API in official docs; boilerplate that copies an existing pattern in the repo; renames and moves; splitting files per a given rule; running commands and summarizing output. |
-| Complex work | `sonnet` | Multi-file features; debugging with an unknown cause; poorly documented APIs; changes needing judgment within the brief; comparing options with tradeoffs. |
+| Read-only research or single-file mechanical work | `haiku` | Finding files and usages; looking up a known API in official docs; single-file boilerplate copying an existing repo pattern; renames and moves; running commands and summarizing output. |
+| Complex or multi-file work | `sonnet` | Any edit touching 2+ files or complex syntax; multi-file features; debugging with an unknown cause; poorly documented APIs; changes needing judgment within the brief; comparing options with tradeoffs. |
 | Rare | `opus` | Only after a sonnet attempt failed for lack of reasoning, not for lack of context. Fix the brief first. |
 
-**Rule of thumb:** If the brief can be exact steps with no open decisions, use `haiku`. If the agent must decide how to do it, use `sonnet`.
+**Rule of thumb:** If the task is read-only or an exact single-file mechanical change with no open decisions, use `haiku`. Default to `sonnet` for any edit touching 2+ files or requiring design judgment.
 **Escalate, don't retry:** If a `haiku` agent fails or returns poor work once, hand the unit to `sonnet` with the findings instead of retrying `haiku`.
 
 Agent types: `Explore` for read-only codebase searches, `general-purpose` for implementation and web research, `Plan` when a large change needs a design first.
 
 ## 4. Splitting & Launching
 1. **Plan first:** Break the task into units with clear inputs, outputs, and file ownership. Research comes before the implementation that depends on it.
-2. **Right-size units:** Prefer one agent per coherent unit (a feature, a batch of similar files) over many tiny agents; each spawn re-pays the startup and re-reading cost.
-3. **Parallelize independent units:** Launch them in a single message.
+2. **Right-size units:** Prefer one agent per coherent unit (a feature, a batch of similar files) over many tiny agents; each spawn re-pays the startup, context, and RPM cost.
+3. **Cap parallel concurrency:** Launch at most 2–3 independent units in a single message; if there are more, batch them sequentially so concurrent subagents don't trigger upstream rate limits.
 4. **No overlapping edits:** Parallel implementers own disjoint files. If two units must touch the same files, run them in sequence or give each `isolation: "worktree"` and merge the results yourself.
 5. **Don't duplicate:** Once a unit is delegated, don't do it yourself. Subagents notify you when they finish; don't poll, and never guess at a pending result.
 6. **Reuse context:** Send follow-ups to the agent that already did the work with `SendMessage` instead of starting a new one.
@@ -52,7 +52,7 @@ Agent types: `Explore` for read-only codebase searches, `general-purpose` for im
 A subagent knows only what the brief says. Keep briefs complete but short:
 1. **Goal:** what done looks like, in one or two sentences.
 2. **Context:** file paths to read (not pasted file contents), what's already ruled out, and facts already established, so it doesn't rediscover them.
-3. **Rules:** "Read and follow the relevant skills in `.claude/skills/`" plus the specific rules that matter for this unit.
+3. **Rules:** "Read and follow the relevant skills in `.claude/skills/`", "Read targeted line ranges instead of whole large files, and never repeat an identical failing command or edit", plus the specific rules that matter for this unit.
 4. **Scope:** the files it may change and what's out of scope. No commits, pushes, dependency upgrades, or unrelated refactors.
 5. **Verification:** the commands to run before reporting (e.g., `dart run build_runner build --delete-conflicting-outputs`, `flutter analyze`, `flutter test`).
 6. **Report format:** concise, under ~200 words unless asked otherwise: files changed, verification commands and their pass/fail result (only the relevant error lines on failure), decisions made, open questions. No code or full logs in the report; the diff is in the repo. For research: the answer, sources, versions, and what it couldn't confirm.
