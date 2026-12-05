@@ -59,6 +59,7 @@ Each directory in this repository represents a discrete, specialized skill desig
     3. *Notifier & State Models*: Governs active UI state using dedicated `@freezed` state models exposed via `AsyncValue<FeatureState>`.
   - **No Direct Singletons**: Every dependency must be chained using Riverpod providers (e.g., `Notifier` watches `Service`, which watches `Datasource`).
   - **Riverpod 3 / freezed 3**: `Notifier`/`AsyncNotifier` only (no legacy `StateProvider`/`StateNotifierProvider`), `ref.mounted` checks after `await`, `switch` on `AsyncValue`, and `abstract`/`sealed` freezed classes with `const X._()` when adding methods.
+  - **Class Modifiers & `package:meta`**: `sealed` for closed sets (exceptions, results, states) with exhaustive `switch`; hand-written value classes are `@immutable` `final class` with `@useResult` on `copyWith`; mockable Datasources/Services/Notifiers stay open; `interface`/`base`/`@protected`/`@mustCallSuper` only in shared base classes.
 
 ---
 
@@ -76,6 +77,7 @@ Each directory in this repository represents a discrete, specialized skill desig
     2. *Controller Layer*: Feature-specific GetX Controllers that reference ModelHelper collections and call `awaitDataInitialization()` on init.
     3. *Model Layer*: Serializable entities implementing `DatabaseModel` with standard `toMap()`, `fromMap()`, and `copyWith()` methods.
   - **Reuse Focus Core**: Avoid reinventing utilities already provided by `focus_core` (e.g. `ModelHelper`, `DbService`, `MySnackBar`, `MyLogger`, `ModernFormLayout`).
+  - **Class Modifiers & `package:meta`**: `DatabaseModel` classes are `@immutable` `final class` with `@useResult` on `copyWith`; `sealed` for closed sets with exhaustive `switch`; mockable controllers stay open; `interface`/`base`/`@protected`/`@mustCallSuper` only in shared base classes.
 
 ---
 

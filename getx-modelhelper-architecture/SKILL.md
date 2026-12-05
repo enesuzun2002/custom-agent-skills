@@ -102,6 +102,12 @@ Always check and reuse components, utilities, and widgets defined in `focus_core
    - Log errors via `MyLogger.log(...)`.
    - Inform the user of issues using `MySnackBar.showErrorMessage(message: ...)`.
 4. **Reuse before writing (DRY):** Before adding a helper, widget, or model, search `focus_core` (section 4), `lib/core/`, and the other features' `business_logic/`, `widgets/`, and `utils/` folders, and reuse or extend what exists. If a second feature needs a feature-local helper, move it to `lib/core/utils/` instead of copying it.
+5. **Class Modifiers & `package:meta`:** Let the compiler catch mistakes.
+   - **`DatabaseModel` classes:** Mark them `@immutable` with only `final` fields, declare them `final class`, and put `@useResult` on `copyWith` so `model.copyWith(...)` without using the result is flagged.
+   - **`sealed` for closed sets:** Use a `sealed class` for any fixed set of cases: domain errors, operation results, multi-variant screen states. Consume them with an exhaustive `switch` and no `default`/`_` case, so adding a variant breaks the build everywhere it is unhandled.
+   - **Keep mockable classes open:** Don't mark controllers, `DbService` wrappers, or other classes tests replace `final`/`base`.
+   - **Annotate result-bearing APIs:** Put `@useResult` on methods whose return value must be handled (e.g., a result or validation object).
+   - **Shared base classes only** (`lib/core/`, `focus_core`): Use `interface class` for contracts and `base class` when subclasses must inherit the implementation. Mark lifecycle overrides that subclasses must chain `@mustCallSuper`, and members meant only for subclasses `@protected`. In ordinary feature code prefer `_private` members over `@protected`. Don't use `mixin class`.
 
 ---
 
