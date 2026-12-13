@@ -26,6 +26,8 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [11. Codebase Audit](#11-codebase-audit)
   - [12. Premium Design Direction](#12-premium-design-direction)
   - [13. Claude Orchestration](#13-claude-orchestration)
+  - [14. Testing](#14-testing)
+  - [15. Debugging](#15-debugging)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -35,6 +37,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
     - [Cline & Roo Code (`.clinerules`)](#cline--roo-code-clinerules)
     - [GitHub Copilot Custom Instructions](#github-copilot-custom-instructions)
 - [🚫 Generated Code Exclusions](#-generated-code-exclusions)
+- [🛠️ Dart MCP Server & Format Hook](#️-dart-mcp-server--format-hook)
 - [🤝 Contributing & Customization](#-contributing--customization)
 
 ---
@@ -246,6 +249,31 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 14. Testing
+* **Directory**: [`flutter-testing`](flutter-testing)
+* **Trigger Context**: Writing, fixing, or running tests, or covering a finished feature.
+* **Core Philosophy**: Test behavior at the boundaries the architecture skills already define: mock datasources, check services and state holders, and keep widget tests about each state's rendering and the key interactions. Adapted from the Flutter team's [agent-plugins](https://github.com/flutter/agent-plugins) testing skills and fitted to Riverpod, GetX, and the design systems.
+* **Key Guidelines**:
+  - **Layout**: `test/` mirrors `lib/`; shared fakes and a `pumpApp` helper live in `test/helpers/`; critical flows only in `integration_test/`.
+  - **Mocking**: Use the project's library, or `mocktail` if it has none; mock at the boundary only; `thenAnswer` for async stubs; never hand-edit `*.mocks.dart`.
+  - **State Setup**: `ProviderContainer.test` with overrides and `retry` disabled for error paths (Riverpod); `Get.testMode` with `Get.reset()` in tearDown (GetX).
+  - **Pumping**: `pump()` after taps, `pumpAndSettle()` for transitions, but never with infinite animations such as skeletons; tests at both a phone and a wide viewport size.
+  - **Run & Fix Loop**: Run the narrowest scope first, then the whole suite; never weaken or skip a test to make it pass.
+
+---
+
+### 15. Debugging
+* **Directory**: [`flutter-debugging`](flutter-debugging)
+* **Trigger Context**: Analyzer errors, exceptions and stack traces, error screens, overflow stripes, or edits to `lib/` while an app is running.
+* **Core Philosophy**: Fix the first real error at its cause, then verify it in the running app. Uses the official Dart MCP server when it is configured (see [Dart MCP Server & Format Hook](#️-dart-mcp-server--format-hook)) and falls back to the CLI. Adapted from the Flutter team's layout, runtime-error, and hot-reload rules.
+* **Key Guidelines**:
+  - **Static Analysis**: Errors before warnings before infos; `dart fix` previewed first; no `!`, `late`, or `// ignore:` just to silence the analyzer.
+  - **Runtime Errors**: Find the first `package:<app>/` frame; no `try/catch` to hide bugs; never catch `Error`; covers `mounted` checks and missing registrations.
+  - **Layout**: An error → cause → fix table for unbounded viewports, overflows, and misplaced `Expanded`/`Positioned`; constraints instead of magic numbers.
+  - **Hot Reload vs Restart**: Reload for `build` and method changes, restart for `main`, `initState`, globals, and provider/binding registration; check runtime errors afterwards.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -260,7 +288,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
    - Provide the path to your target Flutter project.
    - **Architecture**: Pick one of Riverpod, GetX, or none.
    - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically), then optionally add the Premium Design direction on top.
-   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, Claude orchestration, git commit standards, and token efficiency.
+   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, testing, debugging, Claude orchestration, git commit standards, and token efficiency.
    - Select your preferred IDE output configuration:
      - `1` ➡️ **Cursor** (`.cursorrules` file)
      - `2` ➡️ **Windsurf** (`.windsurfrules` file)
@@ -274,6 +302,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
      - `10` ➡️ **Claude Code** (compiled `CLAUDE.md` file)
      - `11` ➡️ **Codex** (global `~/.agents/skills/` directory)
    - Choose whether to write **generated code exclusions** for the selected harness (see below).
+   - Choose whether to configure the **Dart MCP server** and, for Claude Code, a **format-on-edit hook** (see below).
 
 ---
 
@@ -300,6 +329,8 @@ To install manually:
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.agents/skills/
    cp -r premium-design YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r flutter-testing YOUR_FLUTTER_PROJECT/.agents/skills/
+   cp -r flutter-debugging YOUR_FLUTTER_PROJECT/.agents/skills/
    ```
 #### Claude Code & OpenCode Local Skill Directories (`.claude/skills/`)
 Claude Code and OpenCode recognize individual skill folders stored inside the `.claude/skills/` directory of your project root.
@@ -321,6 +352,8 @@ To install manually:
    cp -r supabase-flutter YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-codebase-audit YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r premium-design YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r flutter-testing YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r flutter-debugging YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r claude-orchestration YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
@@ -403,3 +436,13 @@ We encourage modifying these rules to match your organization's specific tech st
 ---
 
 *Crafted with ❤️ for modular, maintainable, and high-performance Flutter development.*
+
+---
+
+## 🛠️ Dart MCP Server & Format Hook
+
+The installer's last step sets up tooling from the Flutter team's [agent-plugins](https://github.com/flutter/agent-plugins):
+
+- **Dart MCP server** (`dart mcp-server`, ships with the Dart SDK 3.9+): gives the agent tools to analyze and fix code, run tests, read runtime errors, inspect the widget tree, and hot reload a running app. The `flutter-debugging` and `flutter-testing` skills use it when it is present. The installer writes `.mcp.json` (Claude Code, options 7/10), `.cursor/mcp.json` (Cursor), or runs `claude mcp add --scope user` (option 8), and prints the config snippet for Codex, OpenCode, and the others.
+- **Format-on-edit hook** (Claude Code only): a `PostToolUse` hook in `.claude/settings.json` that runs `dart format` on every `.dart` file the agent edits, skipping generated files. Running the installer again doesn't add a duplicate.
+

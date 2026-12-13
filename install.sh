@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design" "claude-orchestration")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design" "claude-orchestration" "flutter-testing" "flutter-debugging")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -134,6 +134,20 @@ read -p "  Include Codebase Audit (duplication, rule compliance, dead code)? (y/
 INC_AUDIT="${INC_AUDIT:-y}"
 if [[ "$INC_AUDIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("flutter-codebase-audit")
+fi
+
+# 6b. Testing
+read -p "  Include Testing (unit, widget, integration tests and mocking)? (y/n, default: y): " INC_TESTING
+INC_TESTING="${INC_TESTING:-y}"
+if [[ "$INC_TESTING" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-testing")
+fi
+
+# 6c. Debugging
+read -p "  Include Debugging (analyzer, runtime and layout errors, hot reload)? (y/n, default: y): " INC_DEBUGGING
+INC_DEBUGGING="${INC_DEBUGGING:-y}"
+if [[ "$INC_DEBUGGING" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("flutter-debugging")
 fi
 
 # 7. Claude Orchestration (Claude Code only)
@@ -375,6 +389,60 @@ if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
         --argjson p "$PATTERNS_JSON"
       ;;
   esac
+fi
+
+echo ""
+
+# 5. Dart MCP server and format-on-edit hook
+echo -e "${BOLD}5. Dart Tooling${NC}"
+read -p "Configure the official Dart MCP server (analyze, runtime errors, widget tree, hot reload)? (y/n, default: y): " CONF_MCP
+CONF_MCP="${CONF_MCP:-y}"
+
+if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
+  if ! command -v dart &>/dev/null; then
+    echo -e "${YELLOW}  [Note] dart is not on PATH; the server will start once the Dart/Flutter SDK is installed.${NC}"
+  fi
+  case $OUT_FORMAT in
+    1)
+      merge_json "$TARGET_PATH/.cursor/mcp.json" \
+        '.mcpServers["dart-mcp-server"] = {"command": "dart", "args": ["mcp-server"]}'
+      ;;
+    7|10)
+      merge_json "$TARGET_PATH/.mcp.json" \
+        '.mcpServers["dart-mcp-server"] = {"command": "dart", "args": ["mcp-server"]}'
+      ;;
+    8)
+      if command -v claude &>/dev/null; then
+        claude mcp add --scope user dart-mcp-server -- dart mcp-server \
+          && echo -e "${GREEN}  Registered dart-mcp-server for all Claude Code projects${NC}" \
+          || echo -e "${YELLOW}  [Skipped] dart-mcp-server may already be registered${NC}"
+      else
+        echo -e "${YELLOW}  [Manual] Run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
+      fi
+      ;;
+    9|11)
+      echo -e "${YELLOW}  [Manual] Codex: add to ~/.codex/config.toml:${NC}"
+      echo '    [mcp_servers.dart-mcp-server]'
+      echo '    command = "dart"'
+      echo '    args = ["mcp-server"]'
+      echo -e "${YELLOW}  OpenCode: add to opencode.json under \"mcp\": {\"dart-mcp-server\": {\"type\": \"local\", \"command\": [\"dart\", \"mcp-server\"]}}${NC}"
+      ;;
+    *)
+      echo -e "${YELLOW}  [Manual] Add an MCP server in your IDE settings: command \"dart\", args [\"mcp-server\"]${NC}"
+      ;;
+  esac
+fi
+
+# Claude Code only: format each .dart file the agent edits (generated files excluded)
+if [[ "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
+  read -p "Add a Claude Code hook that runs dart format on every .dart file the agent edits? (y/n, default: y): " CONF_FORMAT
+  CONF_FORMAT="${CONF_FORMAT:-y}"
+  if [[ "$CONF_FORMAT" =~ ^[Yy]$ ]]; then
+    FORMAT_CMD='f=$(jq -r ".tool_input.file_path // empty"); case "$f" in *.g.dart|*.freezed.dart|*.mocks.dart|*.gr.dart) ;; *.dart) dart format "$f" >/dev/null 2>&1 ;; esac; exit 0'
+    merge_json "$TARGET_PATH/.claude/settings.json" \
+      '.hooks.PostToolUse = ((.hooks.PostToolUse // []) | map(select(any(.hooks[]?; .command == $cmd) | not))) + [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": $cmd}]}]' \
+      --arg cmd "$FORMAT_CMD"
+  fi
 fi
 
 echo ""
