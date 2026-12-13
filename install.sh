@@ -324,34 +324,121 @@ read_patterns() {
 
 # Append patterns to a gitignore-syntax file, skipping lines already present
 write_ignore_file() {
-  local file="$1"
+  local file="$1" added=0
   touch "$file"
+  # Never glue a pattern onto a last line that lacks its newline
+  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
+    echo >> "$file"
+  fi
   while IFS= read -r pattern; do
-    grep -qxF -- "$pattern" "$file" || echo "$pattern" >> "$file"
+    if ! grep -qxF -- "$pattern" "$file"; then
+      echo "$pattern" >> "$file"
+      added=$((added + 1))
+    fi
   done < <(read_patterns)
-  echo -e "${GREEN}  Updated $file${NC}"
+  if [ "$added" -gt 0 ]; then
+    echo -e "${GREEN}  Updated $file (+$added patterns)${NC}"
+  else
+    echo -e "${GREEN}  $file already up to date${NC}"
+  fi
 }
 
-# Merge a jq filter into a JSON file, creating it if missing
+# Comment- and format-preserving JSON/JSONC editor (scripts/jsonc_merge.py), when python3 works
+JSONC_TOOL="$SCRIPT_DIR/scripts/jsonc_merge.py"
+HAVE_JSONC_TOOL=0
+if [ -f "$JSONC_TOOL" ] && command -v python3 &>/dev/null && python3 -I -c 'import json' &>/dev/null; then
+  HAVE_JSONC_TOOL=1
+fi
+jsonc_tool() {
+  python3 -I "$JSONC_TOOL" "$@"
+}
+
+# Merge a jq filter into a JSON or JSONC file, creating it if missing.
+# The jq filter defines the change. Existing files are edited as text (comments, formatting,
+# and key order kept) and the edit is verified before writing. Without python3, plain JSON
+# is rewritten by jq and JSONC is skipped. Unparseable files and unexpected structures are
+# left untouched, unchanged results are not rewritten, a changed file is backed up to
+# <file>.bak once per run, and content is written in place so symlinks and permissions survive.
 merge_json() {
   local file="$1" filter="$2"
   shift 2
   if ! command -v jq &>/dev/null; then
     echo -e "${YELLOW}  [Skipped] jq is not installed; cannot safely merge $file${NC}"
-    return
+    return 1
+  fi
+  local src tmp
+  src="$(mktemp)"
+  tmp="$(mktemp)"
+  if [ ! -s "$file" ]; then
+    echo '{}' > "$src"
+  elif [ "$HAVE_JSONC_TOOL" -eq 1 ] && jsonc_tool parse "$file" > "$src" 2>/dev/null; then
+    :
+  elif [ "$HAVE_JSONC_TOOL" -eq 0 ] && jq empty "$file" &>/dev/null; then
+    cat "$file" > "$src"
+  else
+    rm -f "$src" "$tmp"
+    if [ "$HAVE_JSONC_TOOL" -eq 0 ] && [[ "$file" == *.jsonc ]]; then
+      echo -e "${YELLOW}  [Skipped] Editing $file (JSONC) needs python3; left unchanged. Add the setting by hand.${NC}"
+    else
+      echo -e "${YELLOW}  [Skipped] $file is not valid JSON/JSONC (or needs python3 to read comments); left unchanged. Add the setting by hand.${NC}"
+    fi
+    return 1
+  fi
+  if ! jq "$@" "$filter" "$src" > "$tmp" 2>/dev/null; then
+    rm -f "$src" "$tmp"
+    echo -e "${YELLOW}  [Skipped] $file has an unexpected structure; left unchanged. Add the setting by hand.${NC}"
+    return 1
+  fi
+  if [ -s "$file" ] && jq -e --slurpfile new "$tmp" '. == $new[0]' "$src" &>/dev/null; then
+    rm -f "$src" "$tmp"
+    echo -e "${GREEN}  $file already up to date${NC}"
+    return 0
+  fi
+  rm -f "$src"
+  # Edit the existing text in place of a full rewrite, so comments and formatting survive
+  if [ -s "$file" ] && [ "$HAVE_JSONC_TOOL" -eq 1 ]; then
+    local edited
+    edited="$(mktemp)"
+    if ! jsonc_tool apply "$file" "$tmp" "$edited" 2>/dev/null; then
+      rm -f "$tmp" "$edited"
+      echo -e "${YELLOW}  [Skipped] Could not edit $file without losing content; left unchanged. Add the setting by hand.${NC}"
+      return 1
+    fi
+    mv "$edited" "$tmp"
+  fi
+  local existed=0
+  [ -s "$file" ] && existed=1
+  # Back up the user's original once per run; skip files this run created or already backed up
+  if [ "$existed" -eq 1 ] && [[ "$CREATED_FILES$BACKED_UP_FILES" != *"|$file|"* ]]; then
+    cp -p "$file" "$file.bak"
+    BACKED_UP_FILES="$BACKED_UP_FILES|$file|"
   fi
   mkdir -p "$(dirname "$file")"
-  [ -s "$file" ] || echo '{}' > "$file"
-  local tmp
-  tmp="$(mktemp)"
-  if jq "$@" "$filter" "$file" > "$tmp"; then
-    mv "$tmp" "$file"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  if [ "$existed" -eq 0 ]; then
+    CREATED_FILES="$CREATED_FILES|$file|"
+    echo -e "${GREEN}  Created $file${NC}"
+  elif [[ "$CREATED_FILES" == *"|$file|"* ]]; then
     echo -e "${GREEN}  Updated $file${NC}"
   else
-    rm -f "$tmp"
-    echo -e "${RED}  [Error] $file is not valid JSON; left unchanged${NC}"
+    echo -e "${GREEN}  Updated $file (previous version saved as $file.bak)${NC}"
   fi
 }
+
+# OpenCode reads opencode.json or opencode.jsonc. Print the existing one (opencode.json wins
+# when both exist), or opencode.json for a new config.
+opencode_config() {
+  local dir="$1"
+  if [ ! -f "$dir/opencode.json" ] && [ -f "$dir/opencode.jsonc" ]; then
+    echo "$dir/opencode.jsonc"
+  else
+    echo "$dir/opencode.json"
+  fi
+}
+CREATED_FILES=""
+BACKED_UP_FILES=""
+
 
 PATTERNS_JSON="$(read_patterns | jq -R . | jq -s . 2>/dev/null)"
 
@@ -372,21 +459,24 @@ if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
       # Option 5 is shared with Codex; only touch the global Antigravity settings when Antigravity is set up
       if [ "$OUT_FORMAT" -eq 6 ] || [ -d "$HOME/.gemini" ]; then
         merge_json "$HOME/.gemini/antigravity-cli/settings.json" \
-          '.ignorePatterns = ((.ignorePatterns // []) + $p | unique) | .verbosity //= "low"' \
+          '.ignorePatterns = ((.ignorePatterns // []) as $e | $e + ($p - $e)) | .verbosity //= "low"' \
           --argjson p "$PATTERNS_JSON"
       fi
       ;;
     7|8|10)
       # Deny rules block the Read tool outright, not just search
       merge_json "$TARGET_PATH/.claude/settings.json" \
-        '.permissions.deny = ((.permissions.deny // []) + ($p | map("Read(" + . + ")")) | unique)' \
+        '.permissions.deny = ((.permissions.deny // []) as $e | $e + (($p | map("Read(" + . + ")")) - $e))' \
         --argjson p "$PATTERNS_JSON"
       ;;
     9)
       # OpenCode wildcards treat * as any characters; add a root-relative variant for top-level matches
-      merge_json "$TARGET_PATH/opencode.json" \
-        '.permission.read = ({"*": "allow"} + (.permission.read // {} | if type == "string" then {"*": .} else . end) + ([$p[] | gsub("\\*\\*"; "*") | ., ltrimstr("*/")] | map({(.): "deny"}) | add))' \
-        --argjson p "$PATTERNS_JSON"
+      # Existing rules (including "*") keep their values; only missing patterns are added as deny
+      if OC_FILE="$(opencode_config "$TARGET_PATH")"; then
+        merge_json "$OC_FILE" \
+          '.permission.read = ((.permission.read // {} | if type == "string" then {"*": .} else . end) as $e | {"*": "allow"} + $e + ([$p[] | gsub("\\*\\*"; "*") | ., ltrimstr("*/")] | map({(.): "deny"}) | add | with_entries(select(.key as $k | $e | has($k) | not))))' \
+          --argjson p "$PATTERNS_JSON"
+      fi
       ;;
   esac
 fi
@@ -402,7 +492,7 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
   if ! command -v dart &>/dev/null; then
     echo -e "${YELLOW}  [Note] dart is not on PATH; the server will start once the Dart/Flutter SDK is installed.${NC}"
   fi
-  OPENCODE_MCP_FILTER='.mcp["dart-mcp-server"] = {"type": "local", "command": ["dart", "mcp-server"], "enabled": true}'
+  OPENCODE_MCP_FILTER='.mcp["dart-mcp-server"] //= {"type": "local", "command": ["dart", "mcp-server"], "enabled": true}'
   print_codex_mcp() {
     echo -e "${YELLOW}  [Manual] Codex: add to ~/.codex/config.toml:${NC}"
     echo '    [mcp_servers.dart-mcp-server]'
@@ -413,33 +503,37 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
   case $OUT_FORMAT in
     1)
       merge_json "$TARGET_PATH/.cursor/mcp.json" \
-        '.mcpServers["dart-mcp-server"] = {"command": "dart", "args": ["mcp-server"]}'
+        '.mcpServers["dart-mcp-server"] //= {"command": "dart", "args": ["mcp-server"]}'
       ;;
     7|10)
       merge_json "$TARGET_PATH/.mcp.json" \
-        '.mcpServers["dart-mcp-server"] = {"command": "dart", "args": ["mcp-server"]}'
+        '.mcpServers["dart-mcp-server"] //= {"command": "dart", "args": ["mcp-server"]}'
       # Option 7 is shared with OpenCode, which reads opencode.json instead of .mcp.json
-      if [ "$OUT_FORMAT" -eq 7 ] && [ -f "$TARGET_PATH/opencode.json" ]; then
-        merge_json "$TARGET_PATH/opencode.json" "$OPENCODE_MCP_FILTER"
+      if [ "$OUT_FORMAT" -eq 7 ] && { [ -f "$TARGET_PATH/opencode.json" ] || [ -f "$TARGET_PATH/opencode.jsonc" ]; }; then
+        OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       fi
       ;;
     8)
       if command -v claude &>/dev/null; then
-        claude mcp add --scope user dart-mcp-server -- dart mcp-server \
-          && echo -e "${GREEN}  Registered dart-mcp-server for all Claude Code projects${NC}" \
-          || echo -e "${YELLOW}  [Skipped] dart-mcp-server may already be registered${NC}"
+        if claude mcp get dart-mcp-server &>/dev/null; then
+          echo -e "${GREEN}  dart-mcp-server is already registered in Claude Code; left unchanged${NC}"
+        elif claude mcp add --scope user dart-mcp-server -- dart mcp-server &>/dev/null; then
+          echo -e "${GREEN}  Registered dart-mcp-server for all Claude Code projects${NC}"
+        else
+          echo -e "${YELLOW}  [Manual] Registration failed; run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
+        fi
       else
         echo -e "${YELLOW}  [Manual] Run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
       fi
       # Option 8 is shared with OpenCode; only touch its global config when OpenCode is set up
-      OPENCODE_GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
-      if [ -f "$OPENCODE_GLOBAL" ]; then
-        merge_json "$OPENCODE_GLOBAL" "$OPENCODE_MCP_FILTER"
+      OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+      if [ -f "$OPENCODE_DIR/opencode.json" ] || [ -f "$OPENCODE_DIR/opencode.jsonc" ]; then
+        OC_FILE="$(opencode_config "$OPENCODE_DIR")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       fi
       ;;
     9)
       # AGENTS.md serves both OpenCode (project opencode.json) and Codex (global TOML, left to the user)
-      merge_json "$TARGET_PATH/opencode.json" "$OPENCODE_MCP_FILTER"
+      OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       print_codex_mcp
       ;;
     11)
@@ -458,7 +552,7 @@ if [[ "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
   if [[ "$CONF_FORMAT" =~ ^[Yy]$ ]]; then
     FORMAT_CMD='f=$(jq -r ".tool_input.file_path // empty"); case "$f" in *.g.dart|*.freezed.dart|*.mocks.dart|*.gr.dart) ;; *.dart) dart format "$f" >/dev/null 2>&1 ;; esac; exit 0'
     merge_json "$TARGET_PATH/.claude/settings.json" \
-      '.hooks.PostToolUse = ((.hooks.PostToolUse // []) | map(select(any(.hooks[]?; .command == $cmd) | not))) + [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": $cmd}]}]' \
+      '.hooks.PostToolUse = ((.hooks.PostToolUse // []) | if any(.[]; any(.hooks[]?; .command == $cmd)) then . else . + [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": $cmd}]}] end)' \
       --arg cmd "$FORMAT_CMD"
   fi
 fi
