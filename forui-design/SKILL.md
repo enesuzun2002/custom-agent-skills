@@ -73,3 +73,4 @@ Use the `forui` equivalent instead of a Material/Cupertino widget whenever one e
 - **Border radius:** `context.theme.style.borderRadius.md` (also `.xs2` … `.xl3`, `.pill`).
 - **Breakpoints:** `context.theme.breakpoints.sm` (640), `.md` (768), `.lg` (1024), `.xl` (1280), `.xl2` (1536). Use these for responsive switches instead of literal widths.
 - **Platform:** `context.platformVariant` (`.touch` / `.desktop`) to adapt density and interaction.
+- **Adaptive navigation:** Below `context.theme.breakpoints.md`, use `FBottomNavigationBar` as the shell's footer. At or above it, use `FScaffold(sidebar: FSidebar(...))` with the same destinations and selected index. Use breakpoints for layout and `platformVariant` only for density and interaction.
