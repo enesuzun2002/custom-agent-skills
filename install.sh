@@ -536,6 +536,17 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
       OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       print_codex_mcp
       ;;
+    5|6)
+      # Antigravity reads MCP servers only from its global config (no per-project file).
+      # Option 5 is shared with Codex; only touch Antigravity's config when Antigravity is set up.
+      if [ "$OUT_FORMAT" -eq 6 ] || [ -d "$HOME/.gemini" ]; then
+        merge_json "$HOME/.gemini/config/mcp_config.json" \
+          '.mcpServers["dart-mcp-server"] //= {"command": "dart", "args": ["mcp-server"]}'
+      fi
+      if [ "$OUT_FORMAT" -eq 5 ]; then
+        print_codex_mcp
+      fi
+      ;;
     11)
       print_codex_mcp
       ;;
