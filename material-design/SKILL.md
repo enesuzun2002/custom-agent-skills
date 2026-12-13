@@ -60,3 +60,18 @@ Expressive support is opt-in and under development. Only the pieces below exist;
 - **IconButton:** `ThemeData(iconButtonTheme: IconButtonThemeData(variant: StyleVariant.material3Expressive))`. Then `IconButton.styleFrom(sizeVariant: ButtonSizeVariant.large, iconButtonWidth: IconButtonWidthVariant.wide, shapeVariant: ButtonShapeVariant.square)` take effect.
 - **Shapes:** `MaterialShapes.cookie9Sided`, `.sunny`, `.pill`, ... (`RoundedPolygon` presets; also `RoundedPolygon.star/.pill/.rectangle`). Use them via `MaterialShapeBorder(shape: ...)` as any `OutlinedBorder`; lerping between two `MaterialShapeBorder`s morphs the shape (e.g., in `AnimatedContainer`/`ShapeDecoration`).
 - **Not available yet:** button groups, split buttons, FAB menu, loading indicator, floating toolbars, expressive motion schemes. Build from existing widgets if needed and say so.
+
+## 5. Adaptive Layout
+Material has no built-in breakpoint constants, so define the M3 window size classes once in `lib/core/constants/` (e.g., `AppBreakpoints`) and compare `MediaQuery.widthOf(context)` against them:
+
+| Class | Width (dp) | Navigation | Panes |
+| :--- | :--- | :--- | :--- |
+| Compact | < 600 | `NavigationBar` | 1 |
+| Medium | 600–839 | `NavigationRail` | 1 (list-detail optional) |
+| Expanded | 840–1199 | `NavigationRail` | 2 (list-detail) |
+| Large / Extra-large | ≥ 1200 / ≥ 1600 | `NavigationRail(extended: true)` or a persistent `NavigationDrawer` | 2, content width capped |
+
+- Build one adaptive shell that swaps `NavigationBar` (in `Scaffold.bottomNavigationBar`) for a `NavigationRail` in a `Row` with the body. Pass the same destinations and `selectedIndex` to both.
+- The discontinued `flutter_adaptive_scaffold` package isn't needed for this. Don't add it.
+- `ThemeData.visualDensity` defaults to `VisualDensity.adaptivePlatformDensity` (compact on desktop). Don't override it per widget.
+
