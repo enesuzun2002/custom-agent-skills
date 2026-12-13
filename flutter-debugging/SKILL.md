@@ -20,7 +20,8 @@ Load this skill when fixing analyzer errors or warnings, an exception or stack t
    - **`List<dynamic>` / type mismatches:** Add the type at the source (`<Item>[]`, typed `fromJson`) instead of casting at the use site.
    - **Non-exhaustive `switch` on a `sealed` type:** Handle the new case. Don't add `default`/`_`.
    - **Errors in generated files:** Fix the annotated source and rerun `dart run build_runner build --delete-conflicting-outputs`.
-4. Don't add `// ignore:` comments or relax `analysis_options.yaml` to get a clean run unless the user asks for it.
+4. Don't add `// ignore:` comments or relax `analysis_options.yaml` to get a clean run unless the user asks for it. When a suppression is justified, scope it to one diagnostic code on one line (`// ignore: code`) and add a short reason.
+5. **Baseline config** (when setting up a project or when asked): `include: package:flutter_lints/flutter.yaml` (or a stricter set such as `very_good_analysis` if the project already uses one); `analyzer: language:` with `strict-casts`, `strict-inference`, `strict-raw-types: true`; `analyzer: exclude:` for `**/*.g.dart`, `**/*.freezed.dart`, `**/*.mocks.dart`; and `formatter: trailing_commas: preserve` if the team relies on trailing commas for layout. Turning on strict modes in an existing project can produce many errors. Propose it and report the error count before applying it.
 
 ## 3. Runtime Errors
 1. Get the real error: runtime errors from the MCP server, or the first exception in the console. Ignore follow-on noise ("RenderBox was not laid out", repeated rebuild errors) and find the first `══╡ EXCEPTION` block.
@@ -54,3 +55,11 @@ When an app is running (check with the MCP server's running-apps/DTD tool) and y
 2. **Hot restart** after changes to `main()`, `initState`, global/static state, provider or binding registration, enums, generic type signatures, or a class's superclass or fields. Hot reload doesn't apply these.
 3. **Skip** for comment- or whitespace-only edits and for files outside `lib/` (`test/`, `integration_test/`, `tool/`).
 4. Read the runtime errors after the reload. A successful reload doesn't mean the screen works.
+
+## 6. Dependency Resolution Errors
+When `flutter pub get` fails with "version solving failed" or a package is retracted:
+1. Read the solver output. It names the two constraints that conflict. Run `flutter pub deps` / `flutter pub outdated` to see who depends on what (columns: Current = lockfile, Upgradable = allowed by `pubspec.yaml`, Resolvable = newest that fits with everything else, Latest = newest published).
+2. Fix the constraint, not the lockfile: bump the direct dependency to its Resolvable version (keep caret syntax, `^x.y.z`), or upgrade the package that pins the shared transitive dependency. Use `dependency_overrides` only as a temporary, commented workaround, and tell the user.
+3. Never delete the whole `pubspec.lock`, because that upgrades every package at once. To unlock one package, run `flutter pub upgrade <package>` or remove only its block from the lockfile, then run `flutter pub get`.
+4. After any upgrade: run `dart fix --dry-run`, the analyzer, and the tests, and fix breaking API changes before finishing. `flutter pub upgrade --tighten` raises lower bounds to the resolved versions. Use it after an intentional upgrade.
+
