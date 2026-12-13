@@ -90,14 +90,18 @@ Each directory in this repository represents a discrete, specialized skill desig
 * **Core Philosophy**: Establishes a framework-agnostic UI baseline: design tokens, responsive layout bounds, responsive modal/dialog adaptations, and high-performance reactive views.
 * **Key Guidelines**:
   - **Design Tokens**: Colors, spacing, radii, and typography come from the theme or centralized constants under `lib/core/constants/`. Existing constants are reused before new ones are created; neutral literals (`0`, `1`) and one-off local values may stay inline.
-  - **Responsive Layout Constraints**:
-    - Don't wrap `MaterialApp` in a `LayoutBuilder`.
+  - **Responsive & Adaptive Layout**:
+    - Layout follows the available window width against breakpoint constants, never device type or orientation; no orientation locks.
+    - Don't wrap `MaterialApp` in a `LayoutBuilder`; use `LayoutBuilder` locally for widget-level switches.
     - Reading/form screens are centered in a max-width `ConstrainedBox`; dashboards, tables, and maps may use the full width.
-    - `LayoutBuilder` is used locally for widget-level adaptive switches.
+    - Navigation switches from a bottom bar to a rail or sidebar on wider screens, list-detail goes side by side, and grids use `SliverGridDelegateWithMaxCrossAxisExtent`; state survives layout switches.
     - Responsive sheet & dialog behavior for mobile vs wide viewports.
+    - Robustness: large text scale, safe areas and the keyboard, hover/focus/shortcuts on desktop, and 48dp touch targets.
   - **Rebuild Efficiency**: Narrow state listening (per the project's state management), `const` widgets, and extracted widget classes.
   - **One Widget per File**: Extracted widgets never stay in the screen's file. Each gets its own file in the feature's `widgets/` folder (or the shared folder when 2+ features use it).
   - **Reuse Before Building**: Search the shared widgets folder and other features before creating a widget; move a widget to the shared folder instead of copying it.
+  - **Strings & Localization**: When l10n is set up, all copy goes through ARB files with ICU plurals/selects, and directional insets support right-to-left layouts.
+  - **Widget Previews**: If the project uses `@Preview`, shared widgets get light/dark, large-text, and compact-size previews.
 
 ---
 
@@ -134,6 +138,7 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Component Standards (Material 3)**: Uses M3 components (`FilledButton`, `IconButton.filledTonal`, `Card.filled`, `RadioGroup`, `SegmentedButton`, `NavigationBar`) styled through `*ThemeData` component themes rather than per-widget overrides.
   - **Theming**: `ColorScheme.fromSeed` with `dynamicSchemeVariant` and `contrastLevel`; replaces deprecated `withOpacity`, `MaterialState*`, `surfaceVariant`, `background`.
   - **Theme Accessors**: `ColorScheme.of(context)` and `TextTheme.of(context)`.
+  - **Adaptive Layout**: M3 window size classes (compact < 600, medium, expanded ≥ 840, large ≥ 1200) as `AppBreakpoints`, mapped to `NavigationBar` → `NavigationRail` → extended rail/drawer.
   - **Material 3 Expressive**: Covers the parts that exist so far (Expressive `IconButton` variant, `MaterialShapes` / `MaterialShapeBorder` morphing) and lists what doesn't, so agents don't invent APIs.
 
 ---
@@ -146,7 +151,8 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Centralization**:
     - All routes and the global `GoRouter` instance must be defined in `lib/core/routing/app_router.dart`.
     - Route paths must never be hardcoded strings in screens. They must use predefined constants (e.g., `context.go(AppRoutes.login)`).
-  - **Networking (Dio)**: Direct instantiation of the `Dio` client inside datasources is banned. Pre-configured Dio instances must be injected via Riverpod (`ref.watch(dioProvider)`), and global rules (authorization headers, error handling, logs) must be managed inside centralized Interceptors.
+  - **Deep Links & Web URLs**: Not-found screen for unknown routes, `usePathUrlStrategy()` on web, Android App Links and iOS Universal Links setup (including handing off to `app_links` when it owns the links), verified with `adb` / `xcrun simctl openurl`.
+  - **Networking (Dio)**: Direct instantiation of the `Dio` client inside datasources is banned. Pre-configured Dio instances must be injected via Riverpod (`ref.watch(dioProvider)`), and global rules (authorization headers, error handling, logs) must be managed inside centralized Interceptors. Large responses are mapped to models with `Isolate.run`, and the release-only `INTERNET` permission and the macOS network entitlement are checked.
   - **Caching (Hive CE)**: Lightweight caching must utilize `hive_ce` and `hive_ce_flutter`, with box initializations wrapped dynamically in Riverpod providers for absolute clean testing capabilities. A single `@GenerateAdapters` annotation lives in `lib/core/storage/hive_adapters.dart`, and the generated `hive_adapters.g.yaml` schema is committed.
 
 ---
@@ -271,6 +277,8 @@ Each directory in this repository represents a discrete, specialized skill desig
   - **Runtime Errors**: Find the first `package:<app>/` frame; no `try/catch` to hide bugs; never catch `Error`; covers `mounted` checks and missing registrations.
   - **Layout**: An error → cause → fix table for unbounded viewports, overflows, and misplaced `Expanded`/`Positioned`; constraints instead of magic numbers.
   - **Hot Reload vs Restart**: Reload for `build` and method changes, restart for `main`, `initState`, globals, and provider/binding registration; check runtime errors afterwards.
+  - **Analyzer Baseline**: Strict casts, inference, and raw types, with generated files excluded; proposed with an error count, never applied silently.
+  - **Dependency Conflicts**: Fix the constraint, not the lockfile; never delete the whole `pubspec.lock`; `dependency_overrides` only as a temporary workaround.
 
 ---
 
