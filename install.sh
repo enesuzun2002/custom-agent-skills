@@ -402,6 +402,14 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
   if ! command -v dart &>/dev/null; then
     echo -e "${YELLOW}  [Note] dart is not on PATH; the server will start once the Dart/Flutter SDK is installed.${NC}"
   fi
+  OPENCODE_MCP_FILTER='.mcp["dart-mcp-server"] = {"type": "local", "command": ["dart", "mcp-server"], "enabled": true}'
+  print_codex_mcp() {
+    echo -e "${YELLOW}  [Manual] Codex: add to ~/.codex/config.toml:${NC}"
+    echo '    [mcp_servers.dart-mcp-server]'
+    echo '    command = "dart"'
+    echo '    args = ["mcp-server"]'
+  }
+
   case $OUT_FORMAT in
     1)
       merge_json "$TARGET_PATH/.cursor/mcp.json" \
@@ -410,6 +418,10 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
     7|10)
       merge_json "$TARGET_PATH/.mcp.json" \
         '.mcpServers["dart-mcp-server"] = {"command": "dart", "args": ["mcp-server"]}'
+      # Option 7 is shared with OpenCode, which reads opencode.json instead of .mcp.json
+      if [ "$OUT_FORMAT" -eq 7 ] && [ -f "$TARGET_PATH/opencode.json" ]; then
+        merge_json "$TARGET_PATH/opencode.json" "$OPENCODE_MCP_FILTER"
+      fi
       ;;
     8)
       if command -v claude &>/dev/null; then
@@ -419,13 +431,19 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
       else
         echo -e "${YELLOW}  [Manual] Run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
       fi
+      # Option 8 is shared with OpenCode; only touch its global config when OpenCode is set up
+      OPENCODE_GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
+      if [ -f "$OPENCODE_GLOBAL" ]; then
+        merge_json "$OPENCODE_GLOBAL" "$OPENCODE_MCP_FILTER"
+      fi
       ;;
-    9|11)
-      echo -e "${YELLOW}  [Manual] Codex: add to ~/.codex/config.toml:${NC}"
-      echo '    [mcp_servers.dart-mcp-server]'
-      echo '    command = "dart"'
-      echo '    args = ["mcp-server"]'
-      echo -e "${YELLOW}  OpenCode: add to opencode.json under \"mcp\": {\"dart-mcp-server\": {\"type\": \"local\", \"command\": [\"dart\", \"mcp-server\"]}}${NC}"
+    9)
+      # AGENTS.md serves both OpenCode (project opencode.json) and Codex (global TOML, left to the user)
+      merge_json "$TARGET_PATH/opencode.json" "$OPENCODE_MCP_FILTER"
+      print_codex_mcp
+      ;;
+    11)
+      print_codex_mcp
       ;;
     *)
       echo -e "${YELLOW}  [Manual] Add an MCP server in your IDE settings: command \"dart\", args [\"mcp-server\"]${NC}"

@@ -451,6 +451,6 @@ We encourage modifying these rules to match your organization's specific tech st
 
 The installer's last step sets up tooling from the Flutter team's [agent-plugins](https://github.com/flutter/agent-plugins):
 
-- **Dart MCP server** (`dart mcp-server`, ships with the Dart SDK 3.9+): gives the agent tools to analyze and fix code, run tests, read runtime errors, inspect the widget tree, and hot reload a running app. The `flutter-debugging` and `flutter-testing` skills use it when it is present. The installer writes `.mcp.json` (Claude Code, options 7/10), `.cursor/mcp.json` (Cursor), or runs `claude mcp add --scope user` (option 8), and prints the config snippet for Codex, OpenCode, and the others.
+- **Dart MCP server** (`dart mcp-server`, ships with the Dart SDK 3.9+): gives the agent tools to analyze and fix code, run tests, read runtime errors, inspect the widget tree, and hot reload a running app. The `flutter-debugging` and `flutter-testing` skills use it when it is present. The installer writes `.mcp.json` (Claude Code, options 7/10), `.cursor/mcp.json` (Cursor), runs `claude mcp add --scope user` (option 8), and adds an `mcp` entry to OpenCode's `opencode.json` (option 9; options 7 and 8 too when the project or global OpenCode config already exists). It prints the config snippet for Codex and the others.
 - **Format-on-edit hook** (Claude Code only): a `PostToolUse` hook in `.claude/settings.json` that runs `dart format` on every `.dart` file the agent edits, skipping generated files. Running the installer again doesn't add a duplicate.
 
