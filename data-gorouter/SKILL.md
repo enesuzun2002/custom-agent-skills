@@ -16,8 +16,15 @@ Load this skill when the user asks to handle navigation, set up routes, make HTT
    - Identify resources with path parameters (`/orders/:id`) and filters with query parameters, then load the data in the destination screen. This keeps deep links, web refresh, and state restoration working.
    - Use `extra` only for transient data that can be safely lost on refresh. It isn't serialized into the URL.
 5. **Typed routes:** If the project uses `go_router_builder`, define routes with `@TypedGoRoute` and classes that mix in `GoRouteData`, navigate with `const OrderRoute(id: ...).go(context)`, and read query params via `TypedQueryParameter`. Don't mix typed and string routes for the same screen.
-6. **Tabs & shells:** Use `StatefulShellRoute.indexedStack` for bottom-navigation layouts that keep each tab's stack alive.
+6. **Tabs & shells:** Use `StatefulShellRoute.indexedStack` for bottom-navigation layouts that keep each tab's stack alive. Its `builder` renders one adaptive shell widget (bottom bar on compact widths, rail/sidebar on wider ones) around the `navigationShell`, switching with `navigationShell.goBranch(index)`. Branch state survives resizes because the shell, not the layout, owns it.
 7. **Guards:** Use the top-level `onEnter` callback for access control (go_router 16.3+); `redirect` is legacy but still works. Route matching is case-sensitive by default (v15+).
+8. **Unknown routes:** Set `errorBuilder` (or `onException`) to a not-found screen with a way back home, so a bad deep link never shows a blank or crashed screen.
+9. **Web URLs:** For web targets, call `usePathUrlStrategy()` (from `package:flutter_web_plugins/url_strategy.dart`) before `runApp` so URLs have no `#`. The hosting must then rewrite every path to `index.html`.
+10. **Deep links (https App Links / Universal Links):** Only when the user asks for them:
+    - Android: an `<intent-filter android:autoVerify="true">` (VIEW, DEFAULT, BROWSABLE, `https` + host) on `MainActivity`, plus `https://<host>/.well-known/assetlinks.json` with the package name and the release signing SHA-256 (Play App Signing's key, not only the upload key).
+    - iOS: `applinks:<host>` in `Runner.entitlements` (Associated Domains), plus `https://<host>/.well-known/apple-app-site-association` (no extension) with `TEAM_ID.bundle.id`.
+    - Flutter's built-in deep-link handling passes the URL to go_router. If the app also uses `app_links` (e.g., for Supabase auth callbacks), it owns the links instead: set `FlutterDeepLinkingEnabled` to `NO` in `Info.plist` and `flutter_deeplinking_enabled` to `false` in the manifest `<meta-data>`, then forward the links to the router yourself, so links aren't handled twice.
+    - Verify on devices: `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://<host>/orders/42" <package>` and `xcrun simctl openurl booted https://<host>/orders/42`. Check the app lands on the right screen, cold start included.
 
 Verified against go_router 17.3 (requires Flutter ≥3.38), dio 5.11, hive_ce 2.22.
 
@@ -25,7 +32,9 @@ Verified against go_router 17.3 (requires Flutter ≥3.38), dio 5.11, hive_ce 2.
 1. **Centralized client:** All API calls use the shared, pre-configured Dio client from `lib/core/api/`.
 2. **Inject, don't instantiate:** Never call `Dio()` inside a datasource. Inject the shared instance through the project's DI mechanism (e.g., a Riverpod provider or a GetX binding).
 3. **Interceptors:** Handle auth tokens, logging, and global error mapping in interceptors defined in `lib/core/api/`. Subclass `Interceptor` (or `QueuedInterceptor` for token refresh that must serialize requests) with `extends`, not `implements`. Before adding headers, retries, or error mapping inside a datasource, check the existing interceptors: cross-cutting behavior belongs there.
-4. **Errors:** Catch `DioException` / `DioExceptionType`. `DioError`, `DefaultHttpClientAdapter`, and `SyncTransformer` are deprecated (use `IOHttpClientAdapter`, `BackgroundTransformer`).
+4. **Errors:** Catch `DioException` / `DioExceptionType`. `DioError`, `DefaultHttpClientAdapter`, and `SyncTransformer` are deprecated (use `IOHttpClientAdapter`, `BackgroundTransformer`). A failed request throws or returns a typed failure, never `null` or an empty model that the UI shows as "no data".
+5. **Large payloads:** `BackgroundTransformer` (Dio's default) already decodes large JSON responses off the UI isolate. If mapping thousands of items into models is also heavy, do it in the datasource with `Isolate.run(() => parseItems(data))` (a top-level or static function), not in a widget.
+6. **Platform permissions:** Android release builds need `<uses-permission android:name="android.permission.INTERNET" />` in `android/app/src/main/AndroidManifest.xml` (debug adds it automatically, so it's easy to miss). macOS needs `com.apple.security.network.client` set to `true` in both `DebugProfile.entitlements` and `Release.entitlements`. Check these when "works in debug, fails in release" or "fails on macOS" shows up.
 
 ## 3. Local Storage (Hive CE)
 1. **Tooling:** Use `hive_ce` and `hive_ce_flutter` for local caching and lightweight storage.
