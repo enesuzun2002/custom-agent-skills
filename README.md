@@ -293,22 +293,19 @@ This repository includes an interactive terminal installer [`install.sh`](instal
    ./install.sh
    ```
 3. **Follow the Prompts**:
-   - Provide the path to your target Flutter project.
-   - **Architecture**: Pick one of Riverpod, GetX, or none.
-   - **Design System**: Pick one of ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically), then optionally add the Premium Design direction on top.
-   - **Optional Skills**: Toggle routing/data, Supabase backend, Flutter Hooks (defaults on with Riverpod), codebase audit, testing, debugging, Claude orchestration, git commit standards, and token efficiency.
-   - Select your preferred IDE output configuration:
-     - `1` ➡️ **Cursor** (`.cursorrules` file)
-     - `2` ➡️ **Windsurf** (`.windsurfrules` file)
-     - `3` ➡️ **Cline / Roo Code** (`.clinerules` file)
-     - `4` ➡️ **GitHub Copilot** (`.github/copilot-instructions.md` file)
-     - `5` ➡️ **Antigravity, Codex & Agentic Workspaces** (local `.agents/skills/` folder)
-     - `6` ➡️ **Antigravity CLI & IDE** (global `~/.gemini/config/skills/` directory)
-     - `7` ➡️ **Claude Code & OpenCode** (local `.claude/skills/` folder)
-     - `8` ➡️ **Claude Code & OpenCode** (global `~/.claude/skills/` directory)
-     - `9` ➡️ **OpenCode & Codex** (compiled `AGENTS.md` file)
-     - `10` ➡️ **Claude Code** (compiled `CLAUDE.md` file)
-     - `11` ➡️ **Codex** (global `~/.agents/skills/` directory)
+   - Pick an **install mode**: `1` Quick local (Claude Code, one project: Flutter skills with Riverpod + Material 3, no git standards, token efficiency or orchestration), `2` Quick global (Claude Code, `~/.claude/`: only the generic skills git standards, token efficiency and orchestration, plus `workflow-worker`; no Flutter skills, exclusions or Dart tooling) or `3` Custom. Quick modes ask nothing further.
+   - Pick the **install location**: the current directory, a Flutter project detected nearby (any folder with a `pubspec.yaml` in or next to where you run the script), or another path. Global installs need no location.
+   - **Custom only:** pick the tool and every skill:
+     - **Architecture**: Riverpod, GetX, or none.
+     - **Design System**: ForUI, Material 3, or none (`flutter-core-ui` is bundled automatically), then optionally the Premium Design direction.
+     - **Optional Skills**: routing/data, Supabase, Flutter Hooks, codebase audit, testing, debugging, Claude orchestration (Claude Code only, default on), git commit standards, token efficiency.
+     - Output format:
+       - `1` Cursor (`.cursorrules`), `2` Windsurf (`.windsurfrules`), `3` Cline / Roo Code (`.clinerules`), `4` GitHub Copilot (`.github/copilot-instructions.md`)
+       - `5` Antigravity, Codex & Agentic Workspaces (local `.agents/skills/`), `6` Antigravity CLI & IDE (global `~/.gemini/config/skills/`)
+       - `7` **Claude Code** local (`.claude/skills/` + agents), `8` **Claude Code** global (`~/.claude/skills/` + agents), `10` Claude Code compiled `CLAUDE.md`
+       - `9` OpenCode & Codex (compiled `AGENTS.md`), `11` Codex global (`~/.agents/skills/`)
+       - `12` **OpenCode** local (`.claude/skills/`), `13` **OpenCode** global (`~/.claude/skills/`)
+   - For Claude Code options `7` and `8`, optionally install the **Claude Code-only subagents** in `agents/`: `workflow-worker` (Haiku, pass it as `agentType` in Workflow scripts so agents don't inherit the expensive session model) and the `codebase-memory*` agents (need `codebase-memory-mcp`). Quick modes install `workflow-worker` only.
    - Choose whether to write **generated code exclusions** for the selected harness (see below).
    - Choose whether to configure the **Dart MCP server** and, for Claude Code, a **format-on-edit hook** (see below).
 

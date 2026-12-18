@@ -32,20 +32,118 @@ for skill in "${SKILLS[@]}"; do
   fi
 done
 
-# Ask for the target project path
-echo -e "${BOLD}1. Target Project Path${NC}"
-read -p "Enter the absolute path of the Flutter project you want to install skills into (default: current directory): " TARGET_PATH
-TARGET_PATH="${TARGET_PATH:-$(pwd)}"
+# 1. Install mode: presets answer every later question with its recommended default
+echo -e "${BOLD}1. Install Mode${NC}"
+echo "  [1] Quick local   - Claude Code, one project (.claude/), recommended defaults"
+echo "  [2] Quick global  - Claude Code, all projects (~/.claude/), recommended defaults"
+echo "  [3] Custom        - choose the tool, location and every skill yourself"
+read -p "Select mode (1-3, default: 1): " MODE
+MODE="${MODE:-1}"
 
-# Resolve target path to absolute path
-TARGET_PATH="$(cd "$TARGET_PATH" &>/dev/null && pwd)"
-if [ -z "$TARGET_PATH" ]; then
-  echo -e "${RED}[Error] Invalid or non-existent directory path.${NC}"
-  exit 1
+QUICK=0
+OUT_FORMAT=""
+case $MODE in
+  1) OUT_FORMAT=7; QUICK=1 ;;
+  2) OUT_FORMAT=8; QUICK=1 ;;
+  3)
+    echo ""
+    echo -e "${BOLD}Choose the tool and output format${NC}"
+    echo "  [1] .cursorrules (Cursor IDE)"
+    echo "  [2] .windsurfrules (Windsurf IDE)"
+    echo "  [3] .clinerules (Cline, Roo Code)"
+    echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
+    echo "  [5] .agents/skills/ (Antigravity IDE & Codex - Local Project)"
+    echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
+    echo "  [7] .claude/skills/ + agents (Claude Code - Local Project)"
+    echo "  [8] ~/.claude/skills/ + agents (Claude Code - Global)"
+    echo "  [9] AGENTS.md (OpenCode & Codex)"
+    echo "  [10] CLAUDE.md (Claude Code)"
+    echo "  [11] ~/.agents/skills/ (Codex - Global)"
+    echo "  [12] .claude/skills/ (OpenCode - Local Project)"
+    echo "  [13] ~/.claude/skills/ (OpenCode - Global)"
+    read -p "Select format (1-13, default: 7): " OUT_FORMAT
+    OUT_FORMAT="${OUT_FORMAT:-7}"
+    ;;
+  *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
+esac
+
+OUT_FILE=""
+case $OUT_FORMAT in
+  1) OUT_FILE=".cursorrules" ;;
+  2) OUT_FILE=".windsurfrules" ;;
+  3) OUT_FILE=".clinerules" ;;
+  4) OUT_FILE=".github/copilot-instructions.md" ;;
+  5) OUT_FILE=".agents" ;;
+  6) OUT_FILE="global-agents" ;;
+  7) OUT_FILE=".claude" ;;
+  8) OUT_FILE="global-claude" ;;
+  9) OUT_FILE="AGENTS.md" ;;
+  10) OUT_FILE="CLAUDE.md" ;;
+  11) OUT_FILE="global-codex" ;;
+  12) OUT_FILE=".claude" ;;
+  13) OUT_FILE="global-claude" ;;
+  *)
+    echo -e "${RED}[Error] Invalid option selected.${NC}"
+    exit 1
+    ;;
+esac
+echo ""
+
+# Location: global Claude Code/OpenCode installs use $HOME; everything else needs a project
+# (ignore rules and settings are written there). Detected Flutter projects are offered as choices.
+if [[ "$OUT_FORMAT" =~ ^(8|13)$ ]]; then
+  TARGET_PATH="$HOME"
+else
+  echo -e "${BOLD}Install location${NC}"
+  CANDS=()
+  SEEN=" "
+  for d in "$(pwd)" "$(pwd)"/*/ "$(pwd)"/../*/; do
+    d="${d%/}"
+    [ -f "$d/pubspec.yaml" ] || continue
+    d="$(cd "$d" && pwd)"
+    [[ "$SEEN" == *" $d "* ]] && continue
+    SEEN="$SEEN$d "
+    [ "${#CANDS[@]}" -lt 8 ] && CANDS+=("$d")
+  done
+  echo "  [0] Current directory ($(pwd))"
+  i=1
+  for d in "${CANDS[@]}"; do
+    echo "  [$i] $d (Flutter project)"
+    i=$((i + 1))
+  done
+  echo "  [p] Enter another path"
+  read -p "Select location (default: 0): " LOC
+  LOC="${LOC:-0}"
+  if [ "$LOC" = "0" ]; then
+    TARGET_PATH="$(pwd)"
+  elif [ "$LOC" = "p" ] || [ "$LOC" = "P" ]; then
+    read -p "Enter the absolute path of the project: " TARGET_PATH
+  elif [[ "$LOC" =~ ^[0-9]+$ ]] && [ "$LOC" -le "${#CANDS[@]}" ]; then
+    TARGET_PATH="${CANDS[$((LOC - 1))]}"
+  else
+    echo -e "${RED}[Error] Invalid option selected.${NC}"
+    exit 1
+  fi
+  TARGET_PATH="$(cd "$TARGET_PATH" &>/dev/null && pwd)"
+  if [ -z "$TARGET_PATH" ]; then
+    echo -e "${RED}[Error] Invalid or non-existent directory path.${NC}"
+    exit 1
+  fi
 fi
-
 echo -e "${GREEN}Using target path: $TARGET_PATH${NC}"
 echo ""
+
+# Per-mode defaults. Quick local = Flutter skills only; quick global = generic (non-Flutter) skills only.
+DEF_FLUTTER=y; DEF_GENERIC=y; DEF_ARCH=1; DEF_DESIGN=2
+[ "$MODE" = "1" ] && DEF_GENERIC=n
+[ "$MODE" = "2" ] && { DEF_FLUTTER=n; DEF_ARCH=3; DEF_DESIGN=3; }
+
+# Quick modes answer every remaining question with its default: read keeps the variable empty
+if [ "$QUICK" -eq 1 ]; then
+  echo -e "${YELLOW}Quick mode: using recommended defaults for all remaining questions.${NC}"
+  # Only the interactive prompts (read -p) are answered; file-reading loops keep the real read
+  read() { if [ "$1" = "-p" ]; then printf -v "${@: -1}" ''; else builtin read "$@"; fi; }
+fi
 
 # Choose rules/skills to include
 echo -e "${BOLD}2. Select Skills to Include${NC}"
@@ -59,8 +157,8 @@ echo "  Architecture:"
 echo "    [1] Riverpod App Architecture"
 echo "    [2] GetX & ModelHelper Architecture"
 echo "    [3] None"
-read -p "  Select architecture (1-3, default: 1): " ARCH
-ARCH="${ARCH:-1}"
+read -p "  Select architecture (1-3, default: $DEF_ARCH): " ARCH
+ARCH="${ARCH:-$DEF_ARCH}"
 case $ARCH in
   1) SELECTED_SKILLS+=("riverpod-app-architecture") ;;
   2) SELECTED_SKILLS+=("getx-modelhelper-architecture") ;;
@@ -73,14 +171,14 @@ echo "  Design system:"
 echo "    [1] ForUI"
 echo "    [2] Material 3"
 echo "    [3] None"
-read -p "  Select design system (1-3, default: 1): " DESIGN
-DESIGN="${DESIGN:-1}"
+read -p "  Select design system (1-3, default: $DEF_DESIGN): " DESIGN
+DESIGN="${DESIGN:-$DEF_DESIGN}"
 case $DESIGN in
   1) SELECTED_SKILLS+=("flutter-core-ui" "forui-design") ;;
   2) SELECTED_SKILLS+=("flutter-core-ui" "material-design") ;;
   3)
-    read -p "  Include Flutter Core UI Baseline? (y/n, default: y): " INC_CORE_UI
-    INC_CORE_UI="${INC_CORE_UI:-y}"
+    read -p "  Include Flutter Core UI Baseline? (y/n, default: $DEF_FLUTTER): " INC_CORE_UI
+    INC_CORE_UI="${INC_CORE_UI:-$DEF_FLUTTER}"
     if [[ "$INC_CORE_UI" =~ ^[Yy]$ ]]; then
       SELECTED_SKILLS+=("flutter-core-ui")
     fi
@@ -90,16 +188,16 @@ esac
 
 # 2b. Premium design direction (builds on the UI baseline)
 if [[ " ${SELECTED_SKILLS[*]} " == *" flutter-core-ui "* ]]; then
-  read -p "  Include Premium Design direction (restrained, non-generic visual style)? (y/n, default: y): " INC_PREMIUM
-  INC_PREMIUM="${INC_PREMIUM:-y}"
+  read -p "  Include Premium Design direction (restrained, non-generic visual style)? (y/n, default: n): " INC_PREMIUM
+  INC_PREMIUM="${INC_PREMIUM:-n}"
   if [[ "$INC_PREMIUM" =~ ^[Yy]$ ]]; then
     SELECTED_SKILLS+=("premium-design")
   fi
 fi
 
 # 3. Data, Routing & Networking (GoRouter, Dio, Hive)
-read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: y): " INC_DATA
-INC_DATA="${INC_DATA:-y}"
+read -p "  Include Data, Routing & Networking (GoRouter, Dio, Hive)? (y/n, default: $DEF_FLUTTER): " INC_DATA
+INC_DATA="${INC_DATA:-$DEF_FLUTTER}"
 if [[ "$INC_DATA" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("data-gorouter")
 fi
@@ -113,7 +211,7 @@ fi
 
 # 4. Flutter Hooks (defaults on only alongside Riverpod)
 HOOKS_DEFAULT="n"
-if [ "$ARCH" = "1" ]; then
+if [ "$ARCH" = "1" ] && [ "$DEF_FLUTTER" = "y" ]; then
   HOOKS_DEFAULT="y"
 fi
 read -p "  Include Flutter Hooks? (y/n, default: $HOOKS_DEFAULT): " INC_HOOKS
@@ -123,43 +221,45 @@ if [[ "$INC_HOOKS" =~ ^[Yy]$ ]]; then
 fi
 
 # 5. Git Commit Standards
-read -p "  Include Git Commit Standards? (y/n, default: y): " INC_GIT
-INC_GIT="${INC_GIT:-y}"
+read -p "  Include Git Commit Standards? (y/n, default: $DEF_GENERIC): " INC_GIT
+INC_GIT="${INC_GIT:-$DEF_GENERIC}"
 if [[ "$INC_GIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("git-commit-standards")
 fi
 
 # 6. Codebase Audit (on demand)
-read -p "  Include Codebase Audit (duplication, rule compliance, dead code)? (y/n, default: y): " INC_AUDIT
-INC_AUDIT="${INC_AUDIT:-y}"
+read -p "  Include Codebase Audit (duplication, rule compliance, dead code)? (y/n, default: $DEF_FLUTTER): " INC_AUDIT
+INC_AUDIT="${INC_AUDIT:-$DEF_FLUTTER}"
 if [[ "$INC_AUDIT" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("flutter-codebase-audit")
 fi
 
 # 6b. Testing
-read -p "  Include Testing (unit, widget, integration tests and mocking)? (y/n, default: y): " INC_TESTING
-INC_TESTING="${INC_TESTING:-y}"
+read -p "  Include Testing (unit, widget, integration tests and mocking)? (y/n, default: $DEF_FLUTTER): " INC_TESTING
+INC_TESTING="${INC_TESTING:-$DEF_FLUTTER}"
 if [[ "$INC_TESTING" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("flutter-testing")
 fi
 
 # 6c. Debugging
-read -p "  Include Debugging (analyzer, runtime and layout errors, hot reload)? (y/n, default: y): " INC_DEBUGGING
-INC_DEBUGGING="${INC_DEBUGGING:-y}"
+read -p "  Include Debugging (analyzer, runtime and layout errors, hot reload)? (y/n, default: $DEF_FLUTTER): " INC_DEBUGGING
+INC_DEBUGGING="${INC_DEBUGGING:-$DEF_FLUTTER}"
 if [[ "$INC_DEBUGGING" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("flutter-debugging")
 fi
 
 # 7. Claude Orchestration (Claude Code only)
-read -p "  Include Claude Orchestration (subagent delegation, Claude Code only)? (y/n, default: n): " INC_ORCH
-INC_ORCH="${INC_ORCH:-n}"
-if [[ "$INC_ORCH" =~ ^[Yy]$ ]]; then
-  SELECTED_SKILLS+=("claude-orchestration")
+if [[ "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
+  read -p "  Include Claude Orchestration (subagent delegation, Claude Code only)? (y/n, default: $DEF_GENERIC): " INC_ORCH
+  INC_ORCH="${INC_ORCH:-$DEF_GENERIC}"
+  if [[ "$INC_ORCH" =~ ^[Yy]$ ]]; then
+    SELECTED_SKILLS+=("claude-orchestration")
+  fi
 fi
 
 # 8. Token Efficiency & Command Wrapping (rtk)
-read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: y): " INC_EFFICIENCY
-INC_EFFICIENCY="${INC_EFFICIENCY:-y}"
+read -p "  Include Token Efficiency & rtk Command Wrapping? (y/n, default: $DEF_GENERIC): " INC_EFFICIENCY
+INC_EFFICIENCY="${INC_EFFICIENCY:-$DEF_GENERIC}"
 if [[ "$INC_EFFICIENCY" =~ ^[Yy]$ ]]; then
   SELECTED_SKILLS+=("token-efficiency")
 fi
@@ -170,63 +270,6 @@ if [ ${#SELECTED_SKILLS[@]} -eq 0 ]; then
 fi
 
 echo ""
-
-# Choose configuration output format
-echo -e "${BOLD}3. Choose Output Configuration Format${NC}"
-echo "  [1] .cursorrules (Cursor IDE)"
-echo "  [2] .windsurfrules (Windsurf IDE)"
-echo "  [3] .clinerules (Cline, Roo Code)"
-echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
-echo "  [5] .agents/skills/ (Antigravity IDE & Codex - Local Project)"
-echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
-echo "  [7] .claude/skills/ (Claude Code & OpenCode - Local Project)"
-echo "  [8] ~/.claude/skills/ (Claude Code & OpenCode - Global)"
-echo "  [9] AGENTS.md (OpenCode & Codex)"
-echo "  [10] CLAUDE.md (Claude Code)"
-echo "  [11] ~/.agents/skills/ (Codex - Global)"
-read -p "Select format (1-11, default: 1): " OUT_FORMAT
-OUT_FORMAT="${OUT_FORMAT:-1}"
-
-OUT_FILE=""
-case $OUT_FORMAT in
-  1)
-    OUT_FILE=".cursorrules"
-    ;;
-  2)
-    OUT_FILE=".windsurfrules"
-    ;;
-  3)
-    OUT_FILE=".clinerules"
-    ;;
-  4)
-    OUT_FILE=".github/copilot-instructions.md"
-    ;;
-  5)
-    OUT_FILE=".agents"
-    ;;
-  6)
-    OUT_FILE="global-agents"
-    ;;
-  7)
-    OUT_FILE=".claude"
-    ;;
-  8)
-    OUT_FILE="global-claude"
-    ;;
-  9)
-    OUT_FILE="AGENTS.md"
-    ;;
-  10)
-    OUT_FILE="CLAUDE.md"
-    ;;
-  11)
-    OUT_FILE="global-codex"
-    ;;
-  *)
-    echo -e "${RED}[Error] Invalid option selected.${NC}"
-    exit 1
-    ;;
-esac
 
 # claude-orchestration relies on Claude Code's Agent tool; drop it for other harnesses
 if [[ " ${SELECTED_SKILLS[*]} " == *" claude-orchestration "* ]] && [[ ! "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
@@ -242,13 +285,16 @@ if [[ " ${SELECTED_SKILLS[*]} " == *" claude-orchestration "* ]] && [[ ! "$OUT_F
   fi
 fi
 
-if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
+if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ] || [ "$OUT_FORMAT" -eq 12 ]; then
   if [ "$OUT_FORMAT" -eq 5 ]; then
     DEST_DIR="$TARGET_PATH/.agents/skills"
     AGENT_NAME="Antigravity & Codex"
+  elif [ "$OUT_FORMAT" -eq 12 ]; then
+    DEST_DIR="$TARGET_PATH/.claude/skills"
+    AGENT_NAME="OpenCode"
   else
     DEST_DIR="$TARGET_PATH/.claude/skills"
-    AGENT_NAME="Claude Code & OpenCode"
+    AGENT_NAME="Claude Code"
   fi
   mkdir -p "$DEST_DIR"
   echo -e "\n${BLUE}Installing selected skills to $AGENT_NAME local directory: $DEST_DIR...${NC}"
@@ -259,16 +305,19 @@ if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ]; then
     cp -R "$SCRIPT_DIR/$skill" "$DEST_DIR/"
   done
   echo -e "${GREEN}[Success] Skills successfully installed into $DEST_DIR!${NC}"
-elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ] || [ "$OUT_FORMAT" -eq 11 ]; then
+elif [ "$OUT_FORMAT" -eq 6 ] || [ "$OUT_FORMAT" -eq 8 ] || [ "$OUT_FORMAT" -eq 11 ] || [ "$OUT_FORMAT" -eq 13 ]; then
   if [ "$OUT_FORMAT" -eq 6 ]; then
     DEST_DIR_CONFIG="$HOME/.gemini/config/skills"
     AGENT_NAME="Antigravity"
   elif [ "$OUT_FORMAT" -eq 11 ]; then
     DEST_DIR_CONFIG="$HOME/.agents/skills"
     AGENT_NAME="Codex"
+  elif [ "$OUT_FORMAT" -eq 13 ]; then
+    DEST_DIR_CONFIG="$HOME/.claude/skills"
+    AGENT_NAME="OpenCode"
   else
     DEST_DIR_CONFIG="$HOME/.claude/skills"
-    AGENT_NAME="Claude Code & OpenCode"
+    AGENT_NAME="Claude Code"
   fi
 
   mkdir -p "$DEST_DIR_CONFIG"
@@ -310,6 +359,19 @@ else
   if [ "$OUT_FORMAT" -eq 9 ] && [ "$(wc -c < "$DEST_PATH")" -gt 32768 ]; then
     echo -e "${YELLOW}[Warning] $OUT_FILE is larger than 32 KiB. Codex truncates it by default; use option 5 or 11 (skill folders) or raise project_doc_max_bytes in ~/.codex/config.toml.${NC}"
   fi
+fi
+
+# Claude Code subagents (agents/) use Claude-only frontmatter (model aliases, mcpServers); offered only for Claude Code targets 7 and 8
+if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/agents" ]; then
+  if [ "$OUT_FORMAT" -eq 7 ]; then AGENTS_DEST="$TARGET_PATH/.claude/agents"; else AGENTS_DEST="$HOME/.claude/agents"; fi
+  echo ""
+  read -p "  Install the cheap workflow-worker subagent (Haiku, for Workflow scripts)? (y/n, default: $DEF_GENERIC): " INC_WORKER
+  INC_WORKER="${INC_WORKER:-$DEF_GENERIC}"
+  read -p "  Install the codebase-memory subagents (needs codebase-memory-mcp)? (y/n, default: n): " INC_CBM
+  INC_CBM="${INC_CBM:-n}"
+  { [[ "$INC_WORKER" =~ ^[Yy]$ ]] || [[ "$INC_CBM" =~ ^[Yy]$ ]]; } && mkdir -p "$AGENTS_DEST"
+  [[ "$INC_WORKER" =~ ^[Yy]$ ]] && cp "$SCRIPT_DIR/agents/workflow-worker.md" "$AGENTS_DEST/" && echo -e "${GREEN}Installed workflow-worker to $AGENTS_DEST${NC}"
+  [[ "$INC_CBM" =~ ^[Yy]$ ]] && cp "$SCRIPT_DIR"/agents/codebase-memory*.md "$AGENTS_DEST/" && echo -e "${GREEN}Installed codebase-memory agents to $AGENTS_DEST${NC}"
 fi
 
 echo ""
@@ -443,12 +505,13 @@ BACKED_UP_FILES=""
 PATTERNS_JSON="$(read_patterns | jq -R . | jq -s . 2>/dev/null)"
 
 echo -e "${BOLD}4. Generated Code Exclusions${NC}"
-read -p "Write ignore rules so agents skip generated files (*.g.dart, *.freezed.dart, build/, ...)? (y/n, default: y): " CONF_EXCLUSIONS
-CONF_EXCLUSIONS="${CONF_EXCLUSIONS:-y}"
+read -p "Write ignore rules so agents skip generated files (*.g.dart, *.freezed.dart, build/, ...)? (y/n, default: $DEF_FLUTTER): " CONF_EXCLUSIONS
+CONF_EXCLUSIONS="${CONF_EXCLUSIONS:-$DEF_FLUTTER}"
 
 if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
   # ripgrep honors .ignore (but git does not), covering search tools in most harnesses
-  write_ignore_file "$TARGET_PATH/.ignore"
+  # A global install (target = $HOME) must not drop a catch-all .ignore into the home directory
+  [ "$TARGET_PATH" != "$HOME" ] && write_ignore_file "$TARGET_PATH/.ignore"
 
   case $OUT_FORMAT in
     1) write_ignore_file "$TARGET_PATH/.cursorignore" ;;
@@ -469,10 +532,13 @@ if [[ "$CONF_EXCLUSIONS" =~ ^[Yy]$ ]]; then
         '.permissions.deny = ((.permissions.deny // []) as $e | $e + (($p | map("Read(" + . + ")")) - $e))' \
         --argjson p "$PATTERNS_JSON"
       ;;
-    9)
+    9|12|13)
+      OC_DIR="$TARGET_PATH"
+      [ "$OUT_FORMAT" -eq 13 ] && OC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+      mkdir -p "$OC_DIR"
       # OpenCode wildcards treat * as any characters; add a root-relative variant for top-level matches
       # Existing rules (including "*") keep their values; only missing patterns are added as deny
-      if OC_FILE="$(opencode_config "$TARGET_PATH")"; then
+      if OC_FILE="$(opencode_config "$OC_DIR")"; then
         merge_json "$OC_FILE" \
           '.permission.read = ((.permission.read // {} | if type == "string" then {"*": .} else . end) as $e | {"*": "allow"} + $e + ([$p[] | gsub("\\*\\*"; "*") | ., ltrimstr("*/")] | map({(.): "deny"}) | add | with_entries(select(.key as $k | $e | has($k) | not))))' \
           --argjson p "$PATTERNS_JSON"
@@ -485,8 +551,8 @@ echo ""
 
 # 5. Dart MCP server and format-on-edit hook
 echo -e "${BOLD}5. Dart Tooling${NC}"
-read -p "Configure the official Dart MCP server (analyze, runtime errors, widget tree, hot reload)? (y/n, default: y): " CONF_MCP
-CONF_MCP="${CONF_MCP:-y}"
+read -p "Configure the official Dart MCP server (analyze, runtime errors, widget tree, hot reload)? (y/n, default: $DEF_FLUTTER): " CONF_MCP
+CONF_MCP="${CONF_MCP:-$DEF_FLUTTER}"
 
 if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
   if ! command -v dart &>/dev/null; then
@@ -508,10 +574,14 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
     7|10)
       merge_json "$TARGET_PATH/.mcp.json" \
         '.mcpServers["dart-mcp-server"] //= {"command": "dart", "args": ["mcp-server"]}'
-      # Option 7 is shared with OpenCode, which reads opencode.json instead of .mcp.json
-      if [ "$OUT_FORMAT" -eq 7 ] && { [ -f "$TARGET_PATH/opencode.json" ] || [ -f "$TARGET_PATH/opencode.jsonc" ]; }; then
-        OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
-      fi
+      ;;
+    12)
+      OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
+      ;;
+    13)
+      OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+      mkdir -p "$OPENCODE_DIR"
+      OC_FILE="$(opencode_config "$OPENCODE_DIR")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       ;;
     8)
       if command -v claude &>/dev/null; then
@@ -524,11 +594,6 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
         fi
       else
         echo -e "${YELLOW}  [Manual] Run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
-      fi
-      # Option 8 is shared with OpenCode; only touch its global config when OpenCode is set up
-      OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
-      if [ -f "$OPENCODE_DIR/opencode.json" ] || [ -f "$OPENCODE_DIR/opencode.jsonc" ]; then
-        OC_FILE="$(opencode_config "$OPENCODE_DIR")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       fi
       ;;
     9)
@@ -558,8 +623,8 @@ fi
 
 # Claude Code only: format each .dart file the agent edits (generated files excluded)
 if [[ "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
-  read -p "Add a Claude Code hook that runs dart format on every .dart file the agent edits? (y/n, default: y): " CONF_FORMAT
-  CONF_FORMAT="${CONF_FORMAT:-y}"
+  read -p "Add a Claude Code hook that runs dart format on every .dart file the agent edits? (y/n, default: $DEF_FLUTTER): " CONF_FORMAT
+  CONF_FORMAT="${CONF_FORMAT:-$DEF_FLUTTER}"
   if [[ "$CONF_FORMAT" =~ ^[Yy]$ ]]; then
     FORMAT_CMD='f=$(jq -r ".tool_input.file_path // empty"); case "$f" in *.g.dart|*.freezed.dart|*.mocks.dart|*.gr.dart) ;; *.dart) dart format "$f" >/dev/null 2>&1 ;; esac; exit 0'
     merge_json "$TARGET_PATH/.claude/settings.json" \
