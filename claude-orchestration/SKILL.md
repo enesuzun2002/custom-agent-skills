@@ -38,6 +38,8 @@ Set `model` on every Agent call, using the aliases `haiku`, `sonnet`, or `opus` 
 **Rule of thumb:** If the task is read-only or an exact single-file mechanical change with no open decisions, use `haiku`. Default to `sonnet` for any edit touching 2+ files or requiring design judgment.
 **Escalate, don't retry:** If a `haiku` agent fails or returns poor work once, hand the unit to `sonnet` with the findings instead of retrying `haiku`.
 
+**Workflow scripts:** every `agent()` call must set its model explicitly, preferably through a custom agent file with `model: haiku` passed as `agentType`. An agent started without one inherits the session model, which is usually the expensive one. Reserve the flagship model for a single final review.
+
 Agent types: `Explore` for read-only codebase searches, `general-purpose` for implementation and web research, `Plan` when a large change needs a design first.
 
 ## 4. Splitting & Launching
@@ -45,7 +47,7 @@ Agent types: `Explore` for read-only codebase searches, `general-purpose` for im
 2. **Right-size units:** Prefer one agent per coherent unit (a feature, a batch of similar files) over many tiny agents; each spawn re-pays the startup, context, and RPM cost.
 3. **Cap parallel concurrency:** Launch at most 2–3 independent units in a single message; if there are more, batch them sequentially so concurrent subagents don't trigger upstream rate limits.
 4. **No overlapping edits:** Parallel implementers own disjoint files. If two units must touch the same files, run them in sequence or give each `isolation: "worktree"` and merge the results yourself.
-5. **Don't duplicate:** Once a unit is delegated, don't do it yourself. Subagents notify you when they finish; don't poll, and never guess at a pending result.
+5. **Don't duplicate:** Once a unit is delegated, don't do it yourself. Subagents notify you when they finish; don't poll, and never guess at a pending result. Never wait on long tasks (renders, builds, runs) with `/loop` or `ScheduleWakeup`, since each wake-up costs a full model turn; use a `run_in_background` command, which notifies on exit, or one shell `until <check>; do sleep 30; done` loop.
 6. **Reuse context:** Send follow-ups to the agent that already did the work with `SendMessage` instead of starting a new one.
 
 ## 5. Writing Briefs
@@ -70,3 +72,6 @@ The main session reviews delegated work before reporting, scaled to risk:
 4. **Fix only what needs it:** bugs, rule violations, missing requirements, failing checks. Don't rewrite working code to match your own style.
 5. **Small fixes yourself, large rework back:** Fix a few lines directly. Send larger problems, with specific findings, to the same agent via `SendMessage`, or to `sonnet` if a `haiku` agent's work needed judgment.
 6. **Report honestly:** what was delegated, what you fixed in review, what was verified, and anything left unverified.
+
+## 8. Session Handoff
+Keep a short `current-task.md` in the project's memory directory: goal, done, next, blockers. Update it after each milestone and before the session ends, and read it first in a new session. This makes `/clear` safe instead of dragging one long session along.
