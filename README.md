@@ -293,7 +293,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
    ./install.sh
    ```
 3. **Follow the Prompts**:
-   - Pick an **install mode**: `1` Quick local (Claude Code, one project: Flutter skills with Riverpod + Material 3, no git standards, token efficiency or orchestration), `2` Quick global (Claude Code, `~/.claude/`: only the generic skills git standards, token efficiency and orchestration, plus `workflow-worker`; no Flutter skills, exclusions or Dart tooling) or `3` Custom. Quick modes ask nothing further.
+   - Pick an **install mode**: `1` Quick local (Claude Code, one project: Flutter skills with Riverpod + Material 3, no git standards, token efficiency or orchestration), `2` Quick global (Claude Code, `~/.claude/`: only the generic skills git standards, token efficiency and orchestration, plus `workflow-worker`; no Flutter skills, exclusions or Dart tooling), `3` Custom, or `4` Remove (multi-select: uninstall the Dart MCP server globally, per project or in OpenCode, the `CLAUDE.md` rules block, or the installer's agents). Quick modes ask nothing further; quick global also installs all agents.
    - Pick the **install location**: the current directory, a Flutter project detected nearby (any folder with a `pubspec.yaml` in or next to where you run the script), or another path. Global installs need no location.
    - **Custom only:** pick the tool and every skill:
      - **Architecture**: Riverpod, GetX, or none.
@@ -306,6 +306,7 @@ This repository includes an interactive terminal installer [`install.sh`](instal
        - `9` OpenCode & Codex (compiled `AGENTS.md`), `11` Codex global (`~/.agents/skills/`)
        - `12` **OpenCode** local (`.claude/skills/`), `13` **OpenCode** global (`~/.claude/skills/`)
    - For Claude Code options `7` and `8`, optionally install the **Claude Code-only subagents** in `agents/`: `workflow-worker` (Haiku, pass it as `agentType` in Workflow scripts so agents don't inherit the expensive session model) and the `codebase-memory*` agents (need `codebase-memory-mcp`). Quick modes install `workflow-worker` only.
+   - For options `7` and `8`, optionally add the **recommended Claude Code rules** (from `claude-md/`: workflow agents, no polling, session handoff) to `CLAUDE.md` (project, or `~/.claude/CLAUDE.md` for global). They go in a marked block that is replaced on each run and never touches the rest of the file; the old file is saved as `CLAUDE.md.bak`. The workflow rules are added only when `workflow-worker` is installed. Default on in quick global, off in quick local.
    - Choose whether to write **generated code exclusions** for the selected harness (see below).
    - Choose whether to configure the **Dart MCP server** and, for Claude Code, a **format-on-edit hook** (see below).
 

@@ -32,68 +32,129 @@ for skill in "${SKILLS[@]}"; do
   fi
 done
 
-# 1. Install mode: presets answer every later question with its recommended default
-echo -e "${BOLD}1. Install Mode${NC}"
-echo "  [1] Quick local   - Claude Code, one project (.claude/), recommended defaults"
-echo "  [2] Quick global  - Claude Code, all projects (~/.claude/), recommended defaults"
-echo "  [3] Custom        - choose the tool, location and every skill yourself"
-read -p "Select mode (1-3, default: 1): " MODE
-MODE="${MODE:-1}"
+# Print the non-comment, non-empty lines of ignore-patterns.txt
+read_patterns() {
+  grep -v '^[[:space:]]*#' "$PATTERNS_FILE" | grep -v '^[[:space:]]*$'
+}
 
-QUICK=0
-OUT_FORMAT=""
-case $MODE in
-  1) OUT_FORMAT=7; QUICK=1 ;;
-  2) OUT_FORMAT=8; QUICK=1 ;;
-  3)
-    echo ""
-    echo -e "${BOLD}Choose the tool and output format${NC}"
-    echo "  [1] .cursorrules (Cursor IDE)"
-    echo "  [2] .windsurfrules (Windsurf IDE)"
-    echo "  [3] .clinerules (Cline, Roo Code)"
-    echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
-    echo "  [5] .agents/skills/ (Antigravity IDE & Codex - Local Project)"
-    echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
-    echo "  [7] .claude/skills/ + agents (Claude Code - Local Project)"
-    echo "  [8] ~/.claude/skills/ + agents (Claude Code - Global)"
-    echo "  [9] AGENTS.md (OpenCode & Codex)"
-    echo "  [10] CLAUDE.md (Claude Code)"
-    echo "  [11] ~/.agents/skills/ (Codex - Global)"
-    echo "  [12] .claude/skills/ (OpenCode - Local Project)"
-    echo "  [13] ~/.claude/skills/ (OpenCode - Global)"
-    read -p "Select format (1-13, default: 7): " OUT_FORMAT
-    OUT_FORMAT="${OUT_FORMAT:-7}"
-    ;;
-  *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
-esac
+# Append patterns to a gitignore-syntax file, skipping lines already present
+write_ignore_file() {
+  local file="$1" added=0
+  touch "$file"
+  # Never glue a pattern onto a last line that lacks its newline
+  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
+    echo >> "$file"
+  fi
+  while IFS= read -r pattern; do
+    if ! grep -qxF -- "$pattern" "$file"; then
+      echo "$pattern" >> "$file"
+      added=$((added + 1))
+    fi
+  done < <(read_patterns)
+  if [ "$added" -gt 0 ]; then
+    echo -e "${GREEN}  Updated $file (+$added patterns)${NC}"
+  else
+    echo -e "${GREEN}  $file already up to date${NC}"
+  fi
+}
 
-OUT_FILE=""
-case $OUT_FORMAT in
-  1) OUT_FILE=".cursorrules" ;;
-  2) OUT_FILE=".windsurfrules" ;;
-  3) OUT_FILE=".clinerules" ;;
-  4) OUT_FILE=".github/copilot-instructions.md" ;;
-  5) OUT_FILE=".agents" ;;
-  6) OUT_FILE="global-agents" ;;
-  7) OUT_FILE=".claude" ;;
-  8) OUT_FILE="global-claude" ;;
-  9) OUT_FILE="AGENTS.md" ;;
-  10) OUT_FILE="CLAUDE.md" ;;
-  11) OUT_FILE="global-codex" ;;
-  12) OUT_FILE=".claude" ;;
-  13) OUT_FILE="global-claude" ;;
-  *)
-    echo -e "${RED}[Error] Invalid option selected.${NC}"
-    exit 1
-    ;;
-esac
-echo ""
+# Comment- and format-preserving JSON/JSONC editor (scripts/jsonc_merge.py), when python3 works
+JSONC_TOOL="$SCRIPT_DIR/scripts/jsonc_merge.py"
+HAVE_JSONC_TOOL=0
+if [ -f "$JSONC_TOOL" ] && command -v python3 &>/dev/null && python3 -I -c 'import json' &>/dev/null; then
+  HAVE_JSONC_TOOL=1
+fi
+jsonc_tool() {
+  python3 -I "$JSONC_TOOL" "$@"
+}
 
-# Location: global Claude Code/OpenCode installs use $HOME; everything else needs a project
-# (ignore rules and settings are written there). Detected Flutter projects are offered as choices.
-if [[ "$OUT_FORMAT" =~ ^(8|13)$ ]]; then
-  TARGET_PATH="$HOME"
-else
+# Merge a jq filter into a JSON or JSONC file, creating it if missing.
+# The jq filter defines the change. Existing files are edited as text (comments, formatting,
+# and key order kept) and the edit is verified before writing. Without python3, plain JSON
+# is rewritten by jq and JSONC is skipped. Unparseable files and unexpected structures are
+# left untouched, unchanged results are not rewritten, a changed file is backed up to
+# <file>.bak once per run, and content is written in place so symlinks and permissions survive.
+merge_json() {
+  local file="$1" filter="$2"
+  shift 2
+  if ! command -v jq &>/dev/null; then
+    echo -e "${YELLOW}  [Skipped] jq is not installed; cannot safely merge $file${NC}"
+    return 1
+  fi
+  local src tmp
+  src="$(mktemp)"
+  tmp="$(mktemp)"
+  if [ ! -s "$file" ]; then
+    echo '{}' > "$src"
+  elif [ "$HAVE_JSONC_TOOL" -eq 1 ] && jsonc_tool parse "$file" > "$src" 2>/dev/null; then
+    :
+  elif [ "$HAVE_JSONC_TOOL" -eq 0 ] && jq empty "$file" &>/dev/null; then
+    cat "$file" > "$src"
+  else
+    rm -f "$src" "$tmp"
+    if [ "$HAVE_JSONC_TOOL" -eq 0 ] && [[ "$file" == *.jsonc ]]; then
+      echo -e "${YELLOW}  [Skipped] Editing $file (JSONC) needs python3; left unchanged. Add the setting by hand.${NC}"
+    else
+      echo -e "${YELLOW}  [Skipped] $file is not valid JSON/JSONC (or needs python3 to read comments); left unchanged. Add the setting by hand.${NC}"
+    fi
+    return 1
+  fi
+  if ! jq "$@" "$filter" "$src" > "$tmp" 2>/dev/null; then
+    rm -f "$src" "$tmp"
+    echo -e "${YELLOW}  [Skipped] $file has an unexpected structure; left unchanged. Add the setting by hand.${NC}"
+    return 1
+  fi
+  if [ -s "$file" ] && jq -e --slurpfile new "$tmp" '. == $new[0]' "$src" &>/dev/null; then
+    rm -f "$src" "$tmp"
+    echo -e "${GREEN}  $file already up to date${NC}"
+    return 0
+  fi
+  rm -f "$src"
+  # Edit the existing text in place of a full rewrite, so comments and formatting survive
+  if [ -s "$file" ] && [ "$HAVE_JSONC_TOOL" -eq 1 ]; then
+    local edited
+    edited="$(mktemp)"
+    if ! jsonc_tool apply "$file" "$tmp" "$edited" 2>/dev/null; then
+      rm -f "$tmp" "$edited"
+      echo -e "${YELLOW}  [Skipped] Could not edit $file without losing content; left unchanged. Add the setting by hand.${NC}"
+      return 1
+    fi
+    mv "$edited" "$tmp"
+  fi
+  local existed=0
+  [ -s "$file" ] && existed=1
+  # Back up the user's original once per run; skip files this run created or already backed up
+  if [ "$existed" -eq 1 ] && [[ "$CREATED_FILES$BACKED_UP_FILES" != *"|$file|"* ]]; then
+    cp -p "$file" "$file.bak"
+    BACKED_UP_FILES="$BACKED_UP_FILES|$file|"
+  fi
+  mkdir -p "$(dirname "$file")"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  if [ "$existed" -eq 0 ]; then
+    CREATED_FILES="$CREATED_FILES|$file|"
+    echo -e "${GREEN}  Created $file${NC}"
+  elif [[ "$CREATED_FILES" == *"|$file|"* ]]; then
+    echo -e "${GREEN}  Updated $file${NC}"
+  else
+    echo -e "${GREEN}  Updated $file (previous version saved as $file.bak)${NC}"
+  fi
+}
+
+# OpenCode reads opencode.json or opencode.jsonc. Print the existing one (opencode.json wins
+# when both exist), or opencode.json for a new config.
+opencode_config() {
+  local dir="$1"
+  if [ ! -f "$dir/opencode.json" ] && [ -f "$dir/opencode.jsonc" ]; then
+    echo "$dir/opencode.jsonc"
+  else
+    echo "$dir/opencode.json"
+  fi
+}
+CREATED_FILES=""
+BACKED_UP_FILES=""
+
+pick_project_path() {
   echo -e "${BOLD}Install location${NC}"
   CANDS=()
   SEEN=" "
@@ -129,14 +190,163 @@ else
     echo -e "${RED}[Error] Invalid or non-existent directory path.${NC}"
     exit 1
   fi
+}
+
+# Remove mode: undo selected parts of an earlier install (multi-select, nothing is touched unasked)
+remove_rules_block() {
+  local file="$1" b="<!-- custom-agent-skills:begin -->" e="<!-- custom-agent-skills:end -->" tmp
+  if [ ! -f "$file" ] || ! grep -qF "$b" "$file"; then
+    echo -e "${YELLOW}  No installer rules block in $file${NC}"
+    return
+  fi
+  cp -p "$file" "$file.bak"
+  tmp="$(mktemp)"
+  awk -v b="$b" -v e="$e" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$file" > "$tmp"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  echo -e "${GREEN}  Removed the rules block from $file (previous version saved as $file.bak)${NC}"
+}
+remove_dart_json() {
+  local file="$1" filter="$2" tmp
+  if [ ! -f "$file" ]; then echo -e "${YELLOW}  $file not found${NC}"; return; fi
+  # merge_json never deletes keys (it protects comments), so plain JSON is rewritten by jq with a backup
+  if command -v jq &>/dev/null && jq empty "$file" &>/dev/null; then
+    tmp="$(mktemp)"
+    if jq "$filter" "$file" > "$tmp" 2>/dev/null; then
+      cp -p "$file" "$file.bak"; cat "$tmp" > "$file"
+      echo -e "${GREEN}  Removed dart-mcp-server from $file (previous version saved as $file.bak)${NC}"
+    else
+      echo -e "${YELLOW}  Unexpected structure in $file; left unchanged${NC}"
+    fi
+    rm -f "$tmp"
+  else
+    echo -e "${YELLOW}  [Manual] $file has comments or jq is missing; delete the dart-mcp-server entry by hand${NC}"
+  fi
+}
+remove_agents() {
+  local dir="$1" found=() f
+  for f in "$dir"/workflow-worker.md "$dir"/codebase-memory*.md; do [ -f "$f" ] && found+=("$f"); done
+  if [ "${#found[@]}" -eq 0 ]; then echo -e "${YELLOW}  No installer agents in $dir${NC}"; return; fi
+  printf '    %s\n' "${found[@]}"
+  builtin read -p "  Delete these files? They may be edited copies. (y/n, default: n): " CONFIRM
+  if [[ "${CONFIRM:-n}" =~ ^[Yy]$ ]]; then rm -f "${found[@]}"; echo -e "${GREEN}  Deleted${NC}"; fi
+}
+run_remove() {
+  echo ""
+  echo -e "${BOLD}Remove${NC} (several numbers allowed, e.g. 1 4)"
+  echo "  [1] Dart MCP server - Claude Code global (all projects)"
+  echo "  [2] Dart MCP server - Claude Code, one project (.mcp.json)"
+  echo "  [3] Dart MCP server - OpenCode (global config and one project)"
+  echo "  [4] Claude Code rules block - global (~/.claude/CLAUDE.md)"
+  echo "  [5] Claude Code rules block - one project (CLAUDE.md)"
+  echo "  [6] Installer agents - global (~/.claude/agents)"
+  echo "  [7] Installer agents - one project (.claude/agents)"
+  builtin read -p "Select (default: none): " CHOICES
+  [ -z "$CHOICES" ] && { echo "Nothing selected."; return; }
+  if [[ " $CHOICES " =~ [[:space:]](2|3|5|7)[[:space:]] ]]; then echo ""; pick_project_path; fi
+  local DART_JSON='del(.mcpServers["dart-mcp-server"])' DART_OC='del(.mcp["dart-mcp-server"])'
+  local c
+  for c in $CHOICES; do
+    case $c in
+      1)
+        if command -v claude &>/dev/null && claude mcp get dart-mcp-server &>/dev/null; then
+          claude mcp remove --scope user dart-mcp-server &>/dev/null \
+            && echo -e "${GREEN}  Removed dart-mcp-server from Claude Code (all projects)${NC}" \
+            || echo -e "${YELLOW}  [Manual] Run: claude mcp remove --scope user dart-mcp-server${NC}"
+        else
+          echo -e "${YELLOW}  dart-mcp-server is not registered globally in Claude Code${NC}"
+        fi
+        ;;
+      2) remove_dart_json "$TARGET_PATH/.mcp.json" "$DART_JSON" ;;
+      3)
+        OCG="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+        [ -f "$OCG/opencode.json" ] || [ -f "$OCG/opencode.jsonc" ] && remove_dart_json "$(opencode_config "$OCG")" "$DART_OC"
+        [ -f "$TARGET_PATH/opencode.json" ] || [ -f "$TARGET_PATH/opencode.jsonc" ] && remove_dart_json "$(opencode_config "$TARGET_PATH")" "$DART_OC"
+        ;;
+      4) remove_rules_block "$HOME/.claude/CLAUDE.md" ;;
+      5) remove_rules_block "$TARGET_PATH/CLAUDE.md" ;;
+      6) remove_agents "$HOME/.claude/agents" ;;
+      7) remove_agents "$TARGET_PATH/.claude/agents" ;;
+      *) echo -e "${RED}  Unknown choice: $c${NC}" ;;
+    esac
+  done
+  echo ""
+  echo -e "${GREEN}${BOLD}Done.${NC}"
+}
+
+# 1. Install mode: presets answer every later question with its recommended default
+echo -e "${BOLD}1. Install Mode${NC}"
+echo "  [1] Quick local   - Claude Code, one project (.claude/), recommended defaults"
+echo "  [2] Quick global  - Claude Code, all projects (~/.claude/), recommended defaults"
+echo "  [3] Custom        - choose the tool, location and every skill yourself"
+echo "  [4] Remove        - uninstall things this installer set up (Dart MCP server, rules, agents)"
+read -p "Select mode (1-4, default: 1): " MODE
+MODE="${MODE:-1}"
+
+QUICK=0
+OUT_FORMAT=""
+case $MODE in
+  1) OUT_FORMAT=7; QUICK=1 ;;
+  2) OUT_FORMAT=8; QUICK=1 ;;
+  3)
+    echo ""
+    echo -e "${BOLD}Choose the tool and output format${NC}"
+    echo "  [1] .cursorrules (Cursor IDE)"
+    echo "  [2] .windsurfrules (Windsurf IDE)"
+    echo "  [3] .clinerules (Cline, Roo Code)"
+    echo "  [4] .github/copilot-instructions.md (GitHub Copilot)"
+    echo "  [5] .agents/skills/ (Antigravity IDE & Codex - Local Project)"
+    echo "  [6] ~/.gemini/config/skills/ (Antigravity Global - CLI & IDE)"
+    echo "  [7] .claude/skills/ + agents (Claude Code - Local Project)"
+    echo "  [8] ~/.claude/skills/ + agents (Claude Code - Global)"
+    echo "  [9] AGENTS.md (OpenCode & Codex)"
+    echo "  [10] CLAUDE.md (Claude Code)"
+    echo "  [11] ~/.agents/skills/ (Codex - Global)"
+    echo "  [12] .claude/skills/ (OpenCode - Local Project)"
+    echo "  [13] ~/.claude/skills/ (OpenCode - Global)"
+    read -p "Select format (1-13, default: 7): " OUT_FORMAT
+    OUT_FORMAT="${OUT_FORMAT:-7}"
+    ;;
+  4) run_remove; exit 0 ;;
+  *) echo -e "${RED}[Error] Invalid option selected.${NC}"; exit 1 ;;
+esac
+
+OUT_FILE=""
+case $OUT_FORMAT in
+  1) OUT_FILE=".cursorrules" ;;
+  2) OUT_FILE=".windsurfrules" ;;
+  3) OUT_FILE=".clinerules" ;;
+  4) OUT_FILE=".github/copilot-instructions.md" ;;
+  5) OUT_FILE=".agents" ;;
+  6) OUT_FILE="global-agents" ;;
+  7) OUT_FILE=".claude" ;;
+  8) OUT_FILE="global-claude" ;;
+  9) OUT_FILE="AGENTS.md" ;;
+  10) OUT_FILE="CLAUDE.md" ;;
+  11) OUT_FILE="global-codex" ;;
+  12) OUT_FILE=".claude" ;;
+  13) OUT_FILE="global-claude" ;;
+  *)
+    echo -e "${RED}[Error] Invalid option selected.${NC}"
+    exit 1
+    ;;
+esac
+echo ""
+
+# Location: global Claude Code/OpenCode installs use $HOME; everything else needs a project
+# (ignore rules and settings are written there). Detected Flutter projects are offered as choices.
+if [[ "$OUT_FORMAT" =~ ^(8|13)$ ]]; then
+  TARGET_PATH="$HOME"
+else
+  pick_project_path
 fi
 echo -e "${GREEN}Using target path: $TARGET_PATH${NC}"
 echo ""
 
 # Per-mode defaults. Quick local = Flutter skills only; quick global = generic (non-Flutter) skills only.
-DEF_FLUTTER=y; DEF_GENERIC=y; DEF_ARCH=1; DEF_DESIGN=2
+DEF_FLUTTER=y; DEF_GENERIC=y; DEF_ARCH=1; DEF_DESIGN=2; DEF_CBM=n
 [ "$MODE" = "1" ] && DEF_GENERIC=n
-[ "$MODE" = "2" ] && { DEF_FLUTTER=n; DEF_ARCH=3; DEF_DESIGN=3; }
+[ "$MODE" = "2" ] && { DEF_FLUTTER=n; DEF_ARCH=3; DEF_DESIGN=3; DEF_CBM=y; }
 
 # Quick modes answer every remaining question with its default: read keeps the variable empty
 if [ "$QUICK" -eq 1 ]; then
@@ -367,11 +577,42 @@ if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/agents" ]; then
   echo ""
   read -p "  Install the cheap workflow-worker subagent (Haiku, for Workflow scripts)? (y/n, default: $DEF_GENERIC): " INC_WORKER
   INC_WORKER="${INC_WORKER:-$DEF_GENERIC}"
-  read -p "  Install the codebase-memory subagents (needs codebase-memory-mcp)? (y/n, default: n): " INC_CBM
-  INC_CBM="${INC_CBM:-n}"
+  read -p "  Install the codebase-memory subagents (needs codebase-memory-mcp)? (y/n, default: $DEF_CBM): " INC_CBM
+  INC_CBM="${INC_CBM:-$DEF_CBM}"
   { [[ "$INC_WORKER" =~ ^[Yy]$ ]] || [[ "$INC_CBM" =~ ^[Yy]$ ]]; } && mkdir -p "$AGENTS_DEST"
   [[ "$INC_WORKER" =~ ^[Yy]$ ]] && cp "$SCRIPT_DIR/agents/workflow-worker.md" "$AGENTS_DEST/" && echo -e "${GREEN}Installed workflow-worker to $AGENTS_DEST${NC}"
   [[ "$INC_CBM" =~ ^[Yy]$ ]] && cp "$SCRIPT_DIR"/agents/codebase-memory*.md "$AGENTS_DEST/" && echo -e "${GREEN}Installed codebase-memory agents to $AGENTS_DEST${NC}"
+fi
+
+# Claude Code rules: a managed block in CLAUDE.md (project for 7, ~/.claude for 8), replaced on every run
+if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/claude-md" ]; then
+  read -p "  Add the recommended Claude Code rules (workflow agents, no polling, session handoff) to CLAUDE.md? (y/n, default: $DEF_GENERIC): " INC_RULES
+  INC_RULES="${INC_RULES:-$DEF_GENERIC}"
+  if [[ "$INC_RULES" =~ ^[Yy]$ ]]; then
+    if [ "$OUT_FORMAT" -eq 7 ]; then RULES_FILE="$TARGET_PATH/CLAUDE.md"; else RULES_FILE="$HOME/.claude/CLAUDE.md"; fi
+    RULES_BEGIN="<!-- custom-agent-skills:begin -->"
+    RULES_END="<!-- custom-agent-skills:end -->"
+    mkdir -p "$(dirname "$RULES_FILE")"
+    touch "$RULES_FILE"
+    cp -p "$RULES_FILE" "$RULES_FILE.bak"
+    TMP_RULES="$(mktemp)"
+    # Keep everything outside the managed block
+    awk -v b="$RULES_BEGIN" -v e="$RULES_END" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$RULES_FILE" > "$TMP_RULES"
+    [ -s "$TMP_RULES" ] && [ -n "$(tail -c 1 "$TMP_RULES")" ] && echo >> "$TMP_RULES"
+    {
+      echo "$RULES_BEGIN"
+      # The workflow rules only make sense when the workflow-worker agent exists
+      if [ -f "$(dirname "$RULES_FILE")/agents/workflow-worker.md" ] || [ -f "$TARGET_PATH/.claude/agents/workflow-worker.md" ] || [ -f "$HOME/.claude/agents/workflow-worker.md" ]; then
+        cat "$SCRIPT_DIR/claude-md/workflows.md"
+        echo
+      fi
+      cat "$SCRIPT_DIR/claude-md/handoff.md"
+      echo "$RULES_END"
+    } >> "$TMP_RULES"
+    cat "$TMP_RULES" > "$RULES_FILE"
+    rm -f "$TMP_RULES"
+    echo -e "${GREEN}Updated rules in $RULES_FILE (previous version saved as $RULES_FILE.bak)${NC}"
+  fi
 fi
 
 echo ""
@@ -379,127 +620,6 @@ echo ""
 # 4. Keep generated code out of the agent's context.
 # Patterns live in ignore-patterns.txt and are written in each harness's native format.
 
-# Print the non-comment, non-empty lines of ignore-patterns.txt
-read_patterns() {
-  grep -v '^[[:space:]]*#' "$PATTERNS_FILE" | grep -v '^[[:space:]]*$'
-}
-
-# Append patterns to a gitignore-syntax file, skipping lines already present
-write_ignore_file() {
-  local file="$1" added=0
-  touch "$file"
-  # Never glue a pattern onto a last line that lacks its newline
-  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
-    echo >> "$file"
-  fi
-  while IFS= read -r pattern; do
-    if ! grep -qxF -- "$pattern" "$file"; then
-      echo "$pattern" >> "$file"
-      added=$((added + 1))
-    fi
-  done < <(read_patterns)
-  if [ "$added" -gt 0 ]; then
-    echo -e "${GREEN}  Updated $file (+$added patterns)${NC}"
-  else
-    echo -e "${GREEN}  $file already up to date${NC}"
-  fi
-}
-
-# Comment- and format-preserving JSON/JSONC editor (scripts/jsonc_merge.py), when python3 works
-JSONC_TOOL="$SCRIPT_DIR/scripts/jsonc_merge.py"
-HAVE_JSONC_TOOL=0
-if [ -f "$JSONC_TOOL" ] && command -v python3 &>/dev/null && python3 -I -c 'import json' &>/dev/null; then
-  HAVE_JSONC_TOOL=1
-fi
-jsonc_tool() {
-  python3 -I "$JSONC_TOOL" "$@"
-}
-
-# Merge a jq filter into a JSON or JSONC file, creating it if missing.
-# The jq filter defines the change. Existing files are edited as text (comments, formatting,
-# and key order kept) and the edit is verified before writing. Without python3, plain JSON
-# is rewritten by jq and JSONC is skipped. Unparseable files and unexpected structures are
-# left untouched, unchanged results are not rewritten, a changed file is backed up to
-# <file>.bak once per run, and content is written in place so symlinks and permissions survive.
-merge_json() {
-  local file="$1" filter="$2"
-  shift 2
-  if ! command -v jq &>/dev/null; then
-    echo -e "${YELLOW}  [Skipped] jq is not installed; cannot safely merge $file${NC}"
-    return 1
-  fi
-  local src tmp
-  src="$(mktemp)"
-  tmp="$(mktemp)"
-  if [ ! -s "$file" ]; then
-    echo '{}' > "$src"
-  elif [ "$HAVE_JSONC_TOOL" -eq 1 ] && jsonc_tool parse "$file" > "$src" 2>/dev/null; then
-    :
-  elif [ "$HAVE_JSONC_TOOL" -eq 0 ] && jq empty "$file" &>/dev/null; then
-    cat "$file" > "$src"
-  else
-    rm -f "$src" "$tmp"
-    if [ "$HAVE_JSONC_TOOL" -eq 0 ] && [[ "$file" == *.jsonc ]]; then
-      echo -e "${YELLOW}  [Skipped] Editing $file (JSONC) needs python3; left unchanged. Add the setting by hand.${NC}"
-    else
-      echo -e "${YELLOW}  [Skipped] $file is not valid JSON/JSONC (or needs python3 to read comments); left unchanged. Add the setting by hand.${NC}"
-    fi
-    return 1
-  fi
-  if ! jq "$@" "$filter" "$src" > "$tmp" 2>/dev/null; then
-    rm -f "$src" "$tmp"
-    echo -e "${YELLOW}  [Skipped] $file has an unexpected structure; left unchanged. Add the setting by hand.${NC}"
-    return 1
-  fi
-  if [ -s "$file" ] && jq -e --slurpfile new "$tmp" '. == $new[0]' "$src" &>/dev/null; then
-    rm -f "$src" "$tmp"
-    echo -e "${GREEN}  $file already up to date${NC}"
-    return 0
-  fi
-  rm -f "$src"
-  # Edit the existing text in place of a full rewrite, so comments and formatting survive
-  if [ -s "$file" ] && [ "$HAVE_JSONC_TOOL" -eq 1 ]; then
-    local edited
-    edited="$(mktemp)"
-    if ! jsonc_tool apply "$file" "$tmp" "$edited" 2>/dev/null; then
-      rm -f "$tmp" "$edited"
-      echo -e "${YELLOW}  [Skipped] Could not edit $file without losing content; left unchanged. Add the setting by hand.${NC}"
-      return 1
-    fi
-    mv "$edited" "$tmp"
-  fi
-  local existed=0
-  [ -s "$file" ] && existed=1
-  # Back up the user's original once per run; skip files this run created or already backed up
-  if [ "$existed" -eq 1 ] && [[ "$CREATED_FILES$BACKED_UP_FILES" != *"|$file|"* ]]; then
-    cp -p "$file" "$file.bak"
-    BACKED_UP_FILES="$BACKED_UP_FILES|$file|"
-  fi
-  mkdir -p "$(dirname "$file")"
-  cat "$tmp" > "$file"
-  rm -f "$tmp"
-  if [ "$existed" -eq 0 ]; then
-    CREATED_FILES="$CREATED_FILES|$file|"
-    echo -e "${GREEN}  Created $file${NC}"
-  elif [[ "$CREATED_FILES" == *"|$file|"* ]]; then
-    echo -e "${GREEN}  Updated $file${NC}"
-  else
-    echo -e "${GREEN}  Updated $file (previous version saved as $file.bak)${NC}"
-  fi
-}
-
-# OpenCode reads opencode.json or opencode.jsonc. Print the existing one (opencode.json wins
-# when both exist), or opencode.json for a new config.
-opencode_config() {
-  local dir="$1"
-  if [ ! -f "$dir/opencode.json" ] && [ -f "$dir/opencode.jsonc" ]; then
-    echo "$dir/opencode.jsonc"
-  else
-    echo "$dir/opencode.json"
-  fi
-}
-CREATED_FILES=""
-BACKED_UP_FILES=""
 
 
 PATTERNS_JSON="$(read_patterns | jq -R . | jq -s . 2>/dev/null)"
