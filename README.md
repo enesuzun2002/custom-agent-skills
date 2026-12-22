@@ -28,6 +28,7 @@ A high-performance, production-grade library of **Custom AI Coding Skills** tail
   - [13. Claude Orchestration](#13-claude-orchestration)
   - [14. Testing](#14-testing)
   - [15. Debugging](#15-debugging)
+  - [16. External CLI Subagents](#16-external-cli-subagents)
 - [📦 Installation & Usage](#-installation--usage)
   - [Method A: Automatic Installation (Recommended)](#method-a-automatic-installation-recommended)
   - [Method B: Manual Installation](#method-b-manual-installation)
@@ -282,6 +283,18 @@ Each directory in this repository represents a discrete, specialized skill desig
 
 ---
 
+### 16. External CLI Subagents
+* **Directory**: [`external-cli-subagents`](external-cli-subagents)
+* **Trigger Context**: Large, read-heavy, or mechanical tasks when `codex` or `opencode` is installed. Works from any harness that can run shell commands.
+* **Core Philosophy**: Run the installed CLI headlessly as a subagent so the main session only pays for the brief and a short report.
+* **Key Guidelines**:
+  - **Detect First**: `command -v codex opencode`; never install or log in for the user.
+  - **Headless Calls**: `codex exec -s read-only --ephemeral -o <file>` or `opencode run -m <model>`; only the final report is read.
+  - **Safe Defaults**: Read-only unless the edit is scoped; no sandbox bypass, commits, or pushes.
+  - **Verify**: The report is a claim; check the diff and re-run verification once.
+
+---
+
 ## 📦 Installation & Usage
 
 ### Method A: Automatic Installation (Recommended)
@@ -361,6 +374,7 @@ To install manually:
    cp -r flutter-testing YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r flutter-debugging YOUR_FLUTTER_PROJECT/.claude/skills/
    cp -r claude-orchestration YOUR_FLUTTER_PROJECT/.claude/skills/
+   cp -r external-cli-subagents YOUR_FLUTTER_PROJECT/.claude/skills/
    ```
 3. The agents will automatically discover these skills and load them on demand.
 

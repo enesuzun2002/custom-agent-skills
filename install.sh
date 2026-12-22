@@ -24,7 +24,7 @@ echo -e "${CYAN}${BOLD}===================================================${NC}"
 echo ""
 
 # Verify we have the skills directories
-SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design" "claude-orchestration" "flutter-testing" "flutter-debugging")
+SKILLS=("riverpod-app-architecture" "getx-modelhelper-architecture" "flutter-core-ui" "forui-design" "material-design" "data-gorouter" "git-commit-standards" "token-efficiency" "flutter-hooks" "supabase-flutter" "flutter-codebase-audit" "premium-design" "claude-orchestration" "flutter-testing" "flutter-debugging" "external-cli-subagents")
 for skill in "${SKILLS[@]}"; do
   if [ ! -d "$SCRIPT_DIR/$skill" ]; then
     echo -e "${RED}[Error] Could not find skill directory: $skill under $SCRIPT_DIR${NC}"
@@ -465,6 +465,13 @@ if [[ "$OUT_FORMAT" =~ ^(7|8|10)$ ]]; then
   if [[ "$INC_ORCH" =~ ^[Yy]$ ]]; then
     SELECTED_SKILLS+=("claude-orchestration")
   fi
+fi
+
+# External CLI Subagents (codex / opencode)
+read -p "  Include External CLI Subagents (delegate to codex/opencode CLI)? (y/n, default: $DEF_GENERIC): " INC_EXT
+INC_EXT="${INC_EXT:-$DEF_GENERIC}"
+if [[ "$INC_EXT" =~ ^[Yy]$ ]]; then
+  SELECTED_SKILLS+=("external-cli-subagents")
 fi
 
 # 8. Token Efficiency & Command Wrapping (rtk)
