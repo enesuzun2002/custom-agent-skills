@@ -333,20 +333,57 @@ run_remove() {
   echo -e "${GREEN}${BOLD}Done.${NC}"
 }
 
+# Quick global: print the global output format of every supported tool found on this machine.
+# Claude Code goes first so OpenCode sees the CLAUDE.md it may fall back to.
+# ~/.claude alone proves nothing, because the OpenCode install creates it too.
+detect_global_formats() {
+  { command -v claude &>/dev/null || [ -f "$HOME/.claude.json" ]; } && echo 8
+  { command -v codex &>/dev/null || [ -d "${CODEX_HOME:-$HOME/.codex}" ]; } && echo 11
+  { command -v opencode &>/dev/null || [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ]; } && echo 13
+  { command -v agy &>/dev/null || command -v antigravity &>/dev/null || [ -d "$HOME/.gemini/config" ] || [ -d "$HOME/.gemini/antigravity-cli" ]; } && echo 6
+  return 0
+}
+run_quick_global() {
+  local fmt name formats failed=0
+  formats="$(detect_global_formats)"
+  if [ -z "$formats" ]; then
+    echo -e "${RED}[Error] Found none of Claude Code, Codex, OpenCode or Antigravity. Use Custom to install anyway.${NC}"
+    return 1
+  fi
+  for fmt in $formats; do
+    case $fmt in 8) name="Claude Code" ;; 11) name="Codex" ;; 13) name="OpenCode" ;; 6) name="Antigravity" ;; esac
+    echo -e "\n${CYAN}${BOLD}=== $name ===${NC}"
+    # One run per tool: the rest of this script handles a single output format
+    if ! bash "$SCRIPT_DIR/install.sh" --quick-global "$fmt"; then
+      echo -e "${RED}[Error] $name setup failed.${NC}"
+      failed=1
+    fi
+  done
+  return "$failed"
+}
+
 # 1. Install mode: presets answer every later question with its recommended default
+if [ "$1" = "--quick-global" ]; then
+  # Internal: one tool of a quick global run
+  MODE=2
+else
 echo -e "${BOLD}1. Install Mode${NC}"
 echo "  [1] Quick local   - Claude Code, one project (.claude/), recommended defaults"
-echo "  [2] Quick global  - Claude Code, all projects (~/.claude/), recommended defaults"
+echo "  [2] Quick global  - every detected tool (Claude Code, Codex, OpenCode, Antigravity), all projects"
 echo "  [3] Custom        - choose the tool, location and every skill yourself"
 echo "  [4] Remove        - uninstall things this installer set up (Dart MCP server, rules, agents)"
 read -p "Select mode (1-4, default: 1): " MODE
 MODE="${MODE:-1}"
+fi
 
 QUICK=0
 OUT_FORMAT=""
 case $MODE in
   1) OUT_FORMAT=7; QUICK=1 ;;
-  2) OUT_FORMAT=8; QUICK=1 ;;
+  2)
+    [ "$1" = "--quick-global" ] || { run_quick_global; exit; }
+    OUT_FORMAT="$2"; QUICK=1
+    ;;
   3)
     echo ""
     echo -e "${BOLD}Choose the tool and output format${NC}"
@@ -394,7 +431,7 @@ echo ""
 
 # Location: global Claude Code/OpenCode installs use $HOME; everything else needs a project
 # (ignore rules and settings are written there). Detected Flutter projects are offered as choices.
-if [[ "$OUT_FORMAT" =~ ^(8|13)$ ]]; then
+if [[ "$OUT_FORMAT" =~ ^(8|13)$ ]] || [ "$MODE" = "2" ]; then
   TARGET_PATH="$HOME"
 else
   pick_project_path
@@ -405,7 +442,9 @@ echo ""
 # Per-mode defaults. Quick local = Flutter skills only; quick global = generic (non-Flutter) skills only.
 DEF_FLUTTER=y; DEF_GENERIC=y; DEF_ARCH=1; DEF_DESIGN=2; DEF_CBM=n
 [ "$MODE" = "1" ] && DEF_GENERIC=n
-[ "$MODE" = "2" ] && { DEF_FLUTTER=n; DEF_ARCH=3; DEF_DESIGN=3; DEF_CBM=y; }
+[ "$MODE" = "2" ] && { DEF_FLUTTER=n; DEF_ARCH=3; DEF_DESIGN=3; }
+# The codebase-memory agents are useless without their MCP server
+[ "$MODE" = "2" ] && { command -v codebase-memory-mcp &>/dev/null || [ -x "$HOME/.local/bin/codebase-memory-mcp" ]; } && DEF_CBM=y
 
 # Quick modes answer every remaining question with its default: read keeps the variable empty
 if [ "$QUICK" -eq 1 ]; then

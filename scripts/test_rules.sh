@@ -43,7 +43,30 @@ run 3 11; run 3 11
 reset; mkdir -p "$HOME/.codex"; printf '%s\nkeep\n' "$B" > "$HOME/.codex/AGENTS.md"
 run 3 11; [ "$(tail -n 1 "$HOME/.codex/AGENTS.md")" = keep ] || fail "damaged block edited"
 
-# Claude Code quick global keeps its own rules
-reset; run 2; run 2; blocks "$HOME/.claude/CLAUDE.md"
+# Quick global: a PATH without the four tools, so only the files in HOME decide what is detected
+mkdir "$T/bin"; ln -s /usr/bin/* "$T/bin/"; ln -sf /bin/* "$T/bin/"
+rm -f "$T/bin/"{claude,codex,opencode,agy,antigravity,codebase-memory-mcp}
+export PATH="$T/bin"
+reset; if (run 2) >/dev/null; then fail "quick global without tools must fail"; fi
+
+reset; mkdir "$HOME/.codex"; run 2
+[ -f "$HOME/.agents/skills/token-efficiency/SKILL.md" ] || fail "codex skills"
+[ ! -e "$HOME/.claude" ] && [ ! -e "$HOME/.gemini" ] && [ ! -e "$HOME/.config/opencode" ] || fail "undetected tool set up"
+
+reset; touch "$HOME/.claude.json"; mkdir -p "$HOME/.codex" "$HOME/.config/opencode" "$HOME/.gemini/config"
+echo mine > "$HOME/.config/opencode/AGENTS.md"
+run 2; run 2
+for f in .claude/CLAUDE.md .codex/AGENTS.md .config/opencode/AGENTS.md .gemini/GEMINI.md; do blocks "$HOME/$f"; done
 grep -q workflow-worker "$HOME/.claude/CLAUDE.md" || fail "claude workflow rules"
+for d in .claude/skills .agents/skills .gemini/config/skills; do
+  for s in git-commit-standards token-efficiency external-cli-subagents; do [ -d "$HOME/$d/$s" ] || fail "$d/$s"; done
+  [ ! -e "$HOME/$d/flutter-core-ui" ] || fail "flutter skill in $d"
+done
+[ -d "$HOME/.claude/skills/claude-orchestration" ] && [ ! -e "$HOME/.agents/skills/claude-orchestration" ] || fail "orchestration"
+[ -f "$HOME/.claude/agents/workflow-worker.md" ] || fail "worker"
+[ ! -e "$HOME/.claude/agents/codebase-memory.md" ] || fail "codebase-memory agents without the server"
+[ -z "$(ls -A "$P")" ] || fail "quick global wrote to the project"
+[ ! -e "$HOME/.ignore" ] && [ ! -e "$HOME/.geminiignore" ] || fail "ignore file in HOME"
+mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\n' > "$HOME/.local/bin/codebase-memory-mcp"; chmod +x "$HOME/.local/bin/codebase-memory-mcp"
+run 2; [ -f "$HOME/.claude/agents/codebase-memory.md" ] || fail "codebase-memory agents"
 echo OK
