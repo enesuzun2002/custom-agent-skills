@@ -192,19 +192,70 @@ pick_project_path() {
   fi
 }
 
+# Managed rules block: everything between the markers belongs to the installer
+RULES_BEGIN="<!-- custom-agent-skills:begin -->"
+RULES_END="<!-- custom-agent-skills:end -->"
+# Print a file without its managed block; fails when the end marker is missing, since the
+# block's extent is then unknown and user content could be dropped
+strip_rules_block() {
+  awk -v b="$RULES_BEGIN" -v e="$RULES_END" '$0==b{skip=1} !skip{print} $0==e{skip=0} END{exit skip}' "$1"
+}
+# Write stdin as the managed block of a file, replacing an earlier block and keeping the rest
+write_rules_block() {
+  local file="$1" tmp existed=0
+  tmp="$(mktemp)"
+  if [ -s "$file" ]; then
+    existed=1
+    if ! strip_rules_block "$file" > "$tmp" || ! cp -p "$file" "$file.bak"; then
+      rm -f "$tmp"
+      echo -e "${YELLOW}  [Skipped] Could not safely edit $file (missing end marker or backup failed); left unchanged${NC}"
+      return 1
+    fi
+  fi
+  [ -s "$tmp" ] && [ -n "$(tail -c 1 "$tmp")" ] && echo >> "$tmp"
+  { echo "$RULES_BEGIN"; cat; echo "$RULES_END"; } >> "$tmp"
+  mkdir -p "$(dirname "$file")"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  if [ "$existed" -eq 1 ]; then
+    echo -e "${GREEN}Updated rules in $file (previous version saved as $file.bak)${NC}"
+  else
+    echo -e "${GREEN}Created $file with the rules${NC}"
+  fi
+}
+
+# The neutral rules may put current-task.md in a project root; keep it out of every repo's commits
+ignore_handoff_file() {
+  local file
+  command -v git &>/dev/null || return 0
+  file="$(git config --global --type=path core.excludesFile 2>/dev/null)"
+  file="${file:-${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore}"
+  grep -qxF current-task.md "$file" 2>/dev/null && return 0
+  mkdir -p "$(dirname "$file")"
+  # Never glue the entry onto a last line that lacks its newline
+  [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ] && echo >> "$file"
+  if echo current-task.md >> "$file"; then
+    echo -e "${GREEN}Added current-task.md to the global gitignore ($file)${NC}"
+  else
+    echo -e "${YELLOW}  [Manual] Add current-task.md to your global gitignore ($file)${NC}"
+  fi
+}
+
 # Remove mode: undo selected parts of an earlier install (multi-select, nothing is touched unasked)
 remove_rules_block() {
-  local file="$1" b="<!-- custom-agent-skills:begin -->" e="<!-- custom-agent-skills:end -->" tmp
-  if [ ! -f "$file" ] || ! grep -qF "$b" "$file"; then
+  local file="$1" tmp
+  if [ ! -f "$file" ] || ! grep -qxF "$RULES_BEGIN" "$file"; then
     echo -e "${YELLOW}  No installer rules block in $file${NC}"
     return
   fi
-  cp -p "$file" "$file.bak"
   tmp="$(mktemp)"
-  awk -v b="$b" -v e="$e" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$file" > "$tmp"
-  cat "$tmp" > "$file"
+  if strip_rules_block "$file" > "$tmp" && cp -p "$file" "$file.bak"; then
+    cat "$tmp" > "$file"
+    echo -e "${GREEN}  Removed the rules block from $file (previous version saved as $file.bak)${NC}"
+  else
+    echo -e "${YELLOW}  [Skipped] Could not safely edit $file (missing end marker or backup failed); left unchanged${NC}"
+  fi
   rm -f "$tmp"
-  echo -e "${GREEN}  Removed the rules block from $file (previous version saved as $file.bak)${NC}"
 }
 remove_dart_json() {
   local file="$1" filter="$2" tmp
@@ -241,9 +292,11 @@ run_remove() {
   echo "  [5] Claude Code rules block - one project (CLAUDE.md)"
   echo "  [6] Installer agents - global (~/.claude/agents)"
   echo "  [7] Installer agents - one project (.claude/agents)"
+  echo "  [8] Rules block - Codex, OpenCode and Antigravity global files"
+  echo "  [9] Rules block - one project (AGENTS.md)"
   builtin read -p "Select (default: none): " CHOICES
   [ -z "$CHOICES" ] && { echo "Nothing selected."; return; }
-  if [[ " $CHOICES " =~ [[:space:]](2|3|5|7)[[:space:]] ]]; then echo ""; pick_project_path; fi
+  if [[ " $CHOICES " =~ [[:space:]](2|3|5|7|9)[[:space:]] ]]; then echo ""; pick_project_path; fi
   local DART_JSON='del(.mcpServers["dart-mcp-server"])' DART_OC='del(.mcp["dart-mcp-server"])'
   local c
   for c in $CHOICES; do
@@ -267,6 +320,12 @@ run_remove() {
       5) remove_rules_block "$TARGET_PATH/CLAUDE.md" ;;
       6) remove_agents "$HOME/.claude/agents" ;;
       7) remove_agents "$TARGET_PATH/.claude/agents" ;;
+      8)
+        remove_rules_block "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+        remove_rules_block "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/AGENTS.md"
+        remove_rules_block "$HOME/.gemini/GEMINI.md"
+        ;;
+      9) remove_rules_block "$TARGET_PATH/AGENTS.md" ;;
       *) echo -e "${RED}  Unknown choice: $c${NC}" ;;
     esac
   done
@@ -557,6 +616,18 @@ else
   # Compile selected rules
   echo -e "\n${BLUE}Compiling selected rules into $DEST_PATH...${NC}"
 
+  # The bundle replaces the whole file. Numbered so a later run cannot overwrite the first backup
+  if [ -s "$DEST_PATH" ]; then
+    n=1
+    while [ -e "$DEST_PATH.bak-$n" ]; do n=$((n + 1)); done
+    BUNDLE_BACKUP="$DEST_PATH.bak-$n"
+    if ! cp -p "$DEST_PATH" "$BUNDLE_BACKUP"; then
+      echo -e "${RED}[Error] Could not back up $DEST_PATH; left unchanged.${NC}"
+      exit 1
+    fi
+    echo -e "${YELLOW}Existing $OUT_FILE saved as $BUNDLE_BACKUP${NC}"
+  fi
+
   # Start writing to destination file
   echo "# Custom Flutter AI Coding Skills" > "$DEST_PATH"
   echo "# Generated on $(date)" >> "$DEST_PATH"
@@ -597,28 +668,40 @@ if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/claude-md" ]; then
   INC_RULES="${INC_RULES:-$DEF_GENERIC}"
   if [[ "$INC_RULES" =~ ^[Yy]$ ]]; then
     if [ "$OUT_FORMAT" -eq 7 ]; then RULES_FILE="$TARGET_PATH/CLAUDE.md"; else RULES_FILE="$HOME/.claude/CLAUDE.md"; fi
-    RULES_BEGIN="<!-- custom-agent-skills:begin -->"
-    RULES_END="<!-- custom-agent-skills:end -->"
-    mkdir -p "$(dirname "$RULES_FILE")"
-    touch "$RULES_FILE"
-    cp -p "$RULES_FILE" "$RULES_FILE.bak"
-    TMP_RULES="$(mktemp)"
-    # Keep everything outside the managed block
-    awk -v b="$RULES_BEGIN" -v e="$RULES_END" '$0==b{skip=1} !skip{print} $0==e{skip=0}' "$RULES_FILE" > "$TMP_RULES"
-    [ -s "$TMP_RULES" ] && [ -n "$(tail -c 1 "$TMP_RULES")" ] && echo >> "$TMP_RULES"
     {
-      echo "$RULES_BEGIN"
       # The workflow rules only make sense when the workflow-worker agent exists
       if [ -f "$(dirname "$RULES_FILE")/agents/workflow-worker.md" ] || [ -f "$TARGET_PATH/.claude/agents/workflow-worker.md" ] || [ -f "$HOME/.claude/agents/workflow-worker.md" ]; then
         cat "$SCRIPT_DIR/claude-md/workflows.md"
         echo
       fi
       cat "$SCRIPT_DIR/claude-md/handoff.md"
-      echo "$RULES_END"
-    } >> "$TMP_RULES"
-    cat "$TMP_RULES" > "$RULES_FILE"
-    rm -f "$TMP_RULES"
-    echo -e "${GREEN}Updated rules in $RULES_FILE (previous version saved as $RULES_FILE.bak)${NC}"
+    } | write_rules_block "$RULES_FILE"
+  fi
+fi
+
+# Codex, OpenCode and Antigravity: tool-neutral rules in the instruction file each one always loads
+if [[ "$OUT_FORMAT" =~ ^(5|6|9|11|12|13)$ ]] && [ -f "$SCRIPT_DIR/agents-md/rules.md" ]; then
+  CLAUDE_FALLBACK=""
+  case $OUT_FORMAT in
+    6) RULES_FILE="$HOME/.gemini/GEMINI.md" ;;
+    11) RULES_FILE="${CODEX_HOME:-$HOME/.codex}/AGENTS.md" ;;
+    12) RULES_FILE="$TARGET_PATH/AGENTS.md"; CLAUDE_FALLBACK="$TARGET_PATH/CLAUDE.md" ;;
+    13) RULES_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/AGENTS.md"; CLAUDE_FALLBACK="$HOME/.claude/CLAUDE.md" ;;
+    *) RULES_FILE="$TARGET_PATH/AGENTS.md" ;;
+  esac
+  # OpenCode reads CLAUDE.md only while AGENTS.md is missing, so creating one would hide the user's rules
+  if [ -n "$CLAUDE_FALLBACK" ] && [ ! -f "$RULES_FILE" ] && [ -s "$CLAUDE_FALLBACK" ]; then
+    RULES_FILE="$CLAUDE_FALLBACK"
+  fi
+  read -p "  Add the recommended rules (concise output, no polling, session handoff) to $RULES_FILE? (y/n, default: $DEF_GENERIC): " INC_RULES
+  INC_RULES="${INC_RULES:-$DEF_GENERIC}"
+  if [[ "$INC_RULES" =~ ^[Yy]$ ]]; then
+    if [ "$RULES_FILE" = "$CLAUDE_FALLBACK" ] && grep -qxF "$RULES_BEGIN" "$RULES_FILE"; then
+      echo -e "${GREEN}  $RULES_FILE already has a rules block, which OpenCode reads; left unchanged${NC}"
+    else
+      write_rules_block "$RULES_FILE" < "$SCRIPT_DIR/agents-md/rules.md"
+    fi
+    ignore_handoff_file
   fi
 fi
 
