@@ -69,4 +69,37 @@ done
 [ ! -e "$HOME/.ignore" ] && [ ! -e "$HOME/.geminiignore" ] || fail "ignore file in HOME"
 mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\n' > "$HOME/.local/bin/codebase-memory-mcp"; chmod +x "$HOME/.local/bin/codebase-memory-mcp"
 run 2; [ -f "$HOME/.claude/agents/codebase-memory.md" ] || fail "codebase-memory agents"
+# Codex agents: the worker is on luna, the codebase-memory agents only when chosen, the rules gain the subagent section
+reset; mkdir -p "$HOME/.codex"; run 3 11
+f="$HOME/.codex/agents/workflow-worker.toml"; [ -f "$f" ] || fail "codex worker"
+grep -q '^model = "gpt-6-luna"' "$f" || fail "codex worker model"
+[ ! -e "$HOME/.codex/agents/codebase-memory.toml" ] || fail "codex cbm without choice"
+grep -qx '## Subagents' "$HOME/.codex/AGENTS.md" || fail "codex subagent rules"
+[ ! -e "$HOME/.claude/agents" ] || fail "codex installed claude agents"
+
+# Quick global finds the binary in HOME and fills its path into the codebase-memory agents
+reset; mkdir -p "$HOME/.codex" "$HOME/.local/bin"; printf '#!/bin/sh\n' > "$HOME/.local/bin/codebase-memory-mcp"; chmod +x "$HOME/.local/bin/codebase-memory-mcp"
+run 2; c="$HOME/.codex/agents/codebase-memory-auditor.toml"
+grep -qF "command = \"$HOME/.local/bin/codebase-memory-mcp\"" "$c" || fail "codex cbm path"
+grep -q '__CBM_BIN__' "$HOME"/.codex/agents/*.toml && fail "placeholder left"
+grep -q '^model = "gpt-6-luna"' "$c" || fail "codex cbm model"
+
+# Codex defaults: the orchestrator is gpt-6.2-sol unless another choice is typed
+reset; mkdir -p "$HOME/.codex"; run 3 11
+grep -qx 'model = "gpt-6.2-sol"' "$HOME/.codex/config.toml" || fail "orchestrator default"
+
+# Remove option 10 deletes only the Codex agents
+run 4 10 y; [ ! -e "$HOME/.codex/agents/workflow-worker.toml" ] && [ ! -e "$c" ] || fail "remove codex agents"
+
+# The orchestrator edit changes only the top-level model and keeps the backup
+GREEN= YELLOW= RED= NC=
+eval "$(sed -n '/^set_codex_model()/,/^}/p' "$ROOT/install.sh")"
+reset; mkdir -p "$HOME/.codex"; printf 'model = "gpt-6-luna"\n[x]\nmodel = "keep"\n' > "$HOME/.codex/config.toml"
+CODEX_HOME="$HOME/.codex" set_codex_model gpt-6.2-sol >/dev/null
+[ "$(cat "$HOME/.codex/config.toml")" = "$(printf 'model = "gpt-6.2-sol"\n[x]\nmodel = "keep"')" ] || fail "orchestrator edit"
+[ -f "$HOME/.codex/config.toml.bak" ] || fail "orchestrator backup"
+printf '[x]\n' > "$HOME/.codex/config.toml"; CODEX_HOME="$HOME/.codex" set_codex_model gpt-6.3-astra >/dev/null
+[ "$(head -n 1 "$HOME/.codex/config.toml")" = 'model = "gpt-6.3-astra"' ] || fail "orchestrator prepend"
+rm -f "$HOME/.codex/config.toml"; CODEX_HOME="$HOME/.codex" set_codex_model gpt-6.2-sol >/dev/null
+[ "$(cat "$HOME/.codex/config.toml")" = 'model = "gpt-6.2-sol"' ] || fail "orchestrator create"
 echo OK

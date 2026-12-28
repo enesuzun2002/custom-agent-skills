@@ -274,9 +274,52 @@ remove_dart_json() {
     echo -e "${YELLOW}  [Manual] $file has comments or jq is missing; delete the dart-mcp-server entry by hand${NC}"
   fi
 }
+# Codex custom agents (codex-agents/*.toml) go to $CODEX_HOME/agents; the codebase-memory
+# template has a placeholder for the MCP binary path, filled in here
+CODEX_AGENTS_DIR="${CODEX_HOME:-$HOME/.codex}/agents"
+install_codex_agents() {
+  local inc_worker="$1" inc_cbm="$2" cbm_bin f name tmp
+  cbm_bin="$(command -v codebase-memory-mcp 2>/dev/null || true)"
+  [ -n "$cbm_bin" ] || cbm_bin="$HOME/.local/bin/codebase-memory-mcp"
+  mkdir -p "$CODEX_AGENTS_DIR"
+  for f in "$SCRIPT_DIR"/codex-agents/*.toml; do
+    name="$(basename "$f")"
+    case "$name" in
+      workflow-worker.toml) [[ "$inc_worker" =~ ^[Yy]$ ]] || continue ;;
+      codebase-memory*) [[ "$inc_cbm" =~ ^[Yy]$ ]] || continue ;;
+    esac
+    tmp="$(mktemp)"
+    sed "s|__CBM_BIN__|$cbm_bin|" "$f" > "$tmp"
+    if [ -f "$CODEX_AGENTS_DIR/$name" ] && ! cmp -s "$tmp" "$CODEX_AGENTS_DIR/$name"; then
+      cp -p "$CODEX_AGENTS_DIR/$name" "$CODEX_AGENTS_DIR/$name.bak"
+      echo -e "${YELLOW}  Existing $name saved as $name.bak${NC}"
+    fi
+    cat "$tmp" > "$CODEX_AGENTS_DIR/$name"
+    rm -f "$tmp"
+    echo -e "${GREEN}Installed $name to $CODEX_AGENTS_DIR${NC}"
+  done
+}
+# Set the top-level model in config.toml (the orchestrator); the first table ends the top level
+set_codex_model() {
+  local model="$1" file="${CODEX_HOME:-$HOME/.codex}/config.toml" tmp
+  mkdir -p "$(dirname "$file")"
+  if [ ! -f "$file" ]; then
+    printf 'model = "%s"\n' "$model" > "$file"
+  else
+    cp -p "$file" "$file.bak"
+    tmp="$(mktemp)"
+    if awk '/^\[/{exit} /^model[[:space:]]*=/{f=1} END{exit !f}' "$file"; then
+      awk -v m="$model" '/^\[/{t=1} !t && !d && /^model[[:space:]]*=/{print "model = \"" m "\""; d=1; next} {print}' "$file" > "$tmp"
+    else
+      { printf 'model = "%s"\n' "$model"; cat "$file"; } > "$tmp"
+    fi
+    cat "$tmp" > "$file"; rm -f "$tmp"
+  fi
+  echo -e "${GREEN}Orchestrator model set to $model in $file (previous version saved as $file.bak)${NC}"
+}
 remove_agents() {
   local dir="$1" found=() f
-  for f in "$dir"/workflow-worker.md "$dir"/codebase-memory*.md; do [ -f "$f" ] && found+=("$f"); done
+  for f in "$dir"/workflow-worker.md "$dir"/codebase-memory*.md "$dir"/workflow-worker.toml "$dir"/codebase-memory*.toml; do [ -f "$f" ] && found+=("$f"); done
   if [ "${#found[@]}" -eq 0 ]; then echo -e "${YELLOW}  No installer agents in $dir${NC}"; return; fi
   printf '    %s\n' "${found[@]}"
   builtin read -p "  Delete these files? They may be edited copies. (y/n, default: n): " CONFIRM
@@ -294,6 +337,7 @@ run_remove() {
   echo "  [7] Installer agents - one project (.claude/agents)"
   echo "  [8] Rules block - Codex, OpenCode and Antigravity global files"
   echo "  [9] Rules block - one project (AGENTS.md)"
+  echo "  [10] Installer agents - Codex (~/.codex/agents)"
   builtin read -p "Select (default: none): " CHOICES
   [ -z "$CHOICES" ] && { echo "Nothing selected."; return; }
   if [[ " $CHOICES " =~ [[:space:]](2|3|5|7|9)[[:space:]] ]]; then echo ""; pick_project_path; fi
@@ -326,6 +370,7 @@ run_remove() {
         remove_rules_block "$HOME/.gemini/GEMINI.md"
         ;;
       9) remove_rules_block "$TARGET_PATH/AGENTS.md" ;;
+      10) remove_agents "$CODEX_AGENTS_DIR" ;;
       *) echo -e "${RED}  Unknown choice: $c${NC}" ;;
     esac
   done
@@ -701,6 +746,26 @@ if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/agents" ]; then
   [[ "$INC_CBM" =~ ^[Yy]$ ]] && cp "$SCRIPT_DIR"/agents/codebase-memory*.md "$AGENTS_DEST/" && echo -e "${GREEN}Installed codebase-memory agents to $AGENTS_DEST${NC}"
 fi
 
+# Codex custom agents: cheap workers on gpt-6-luna plus the codebase-memory agents; the orchestrator model is the user's choice
+if [ "$OUT_FORMAT" -eq 11 ] && [ -d "$SCRIPT_DIR/codex-agents" ]; then
+  echo ""
+  read -p "  Install the cheap workflow-worker agent (gpt-6-luna) for Codex? (y/n, default: $DEF_GENERIC): " INC_CODEX_WORKER
+  INC_CODEX_WORKER="${INC_CODEX_WORKER:-$DEF_GENERIC}"
+  read -p "  Install the codebase-memory agents for Codex (gpt-6-luna, needs codebase-memory-mcp)? (y/n, default: $DEF_CBM): " INC_CODEX_CBM
+  INC_CODEX_CBM="${INC_CODEX_CBM:-$DEF_CBM}"
+  read -p "  Orchestrator model in config.toml: 1 keep, 2 gpt-6.2-sol, 3 gpt-6.3-astra (default: 2): " CODEX_ORCH
+  CODEX_ORCH="${CODEX_ORCH:-2}"
+  if [[ "$INC_CODEX_WORKER" =~ ^[Yy]$ || "$INC_CODEX_CBM" =~ ^[Yy]$ ]]; then
+    install_codex_agents "$INC_CODEX_WORKER" "$INC_CODEX_CBM"
+  fi
+  case $CODEX_ORCH in
+    2) set_codex_model gpt-6.2-sol ;;
+    3) set_codex_model gpt-6.3-astra ;;
+    1) ;;
+    *) echo -e "${YELLOW}  Unknown choice; orchestrator model left unchanged${NC}" ;;
+  esac
+fi
+
 # Claude Code rules: a managed block in CLAUDE.md (project for 7, ~/.claude for 8), replaced on every run
 if [[ "$OUT_FORMAT" =~ ^(7|8)$ ]] && [ -d "$SCRIPT_DIR/claude-md" ]; then
   read -p "  Add the recommended Claude Code rules (workflow agents, no polling, session handoff) to CLAUDE.md? (y/n, default: $DEF_GENERIC): " INC_RULES
@@ -738,7 +803,14 @@ if [[ "$OUT_FORMAT" =~ ^(5|6|9|11|12|13)$ ]] && [ -f "$SCRIPT_DIR/agents-md/rule
     if [ "$RULES_FILE" = "$CLAUDE_FALLBACK" ] && grep -qxF "$RULES_BEGIN" "$RULES_FILE"; then
       echo -e "${GREEN}  $RULES_FILE already has a rules block, which OpenCode reads; left unchanged${NC}"
     else
-      write_rules_block "$RULES_FILE" < "$SCRIPT_DIR/agents-md/rules.md"
+      {
+        cat "$SCRIPT_DIR/agents-md/rules.md"
+        # The subagent rules only make sense when a Codex agent is installed
+        if [ "$OUT_FORMAT" -eq 11 ] && { [ -f "$CODEX_AGENTS_DIR/workflow-worker.toml" ] || [ -f "$CODEX_AGENTS_DIR/codebase-memory.toml" ]; }; then
+          echo
+          cat "$SCRIPT_DIR/agents-md/codex-subagents.md"
+        fi
+      } | write_rules_block "$RULES_FILE"
     fi
     ignore_handoff_file
   fi
