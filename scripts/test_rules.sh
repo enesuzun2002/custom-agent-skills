@@ -31,6 +31,31 @@ echo mine > "$P/AGENTS.md"; run 3 5; run 4 9; [ "$(cat "$P/AGENTS.md")" = mine ]
 reset; echo mine > "$P/CLAUDE.md"; run 3 12; run 3 12
 [ ! -e "$P/AGENTS.md" ] || fail "12 hid CLAUDE.md"; blocks "$P/CLAUDE.md"
 
+# OpenCode global: plugin settings and local plugins are installed, the rest of the folder is untouched
+reset; mkdir -p "$HOME/.config/opencode"; echo '{"mine": true}' > "$HOME/.config/opencode/opencode.json"
+echo '{"omo": true}' > "$HOME/.config/opencode/oh-my-opencode-slim.json"; echo mine > "$HOME/.config/opencode/notes.txt"
+mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\n' > "$HOME/.local/bin/codebase-memory-mcp"; chmod +x "$HOME/.local/bin/codebase-memory-mcp"
+PATH="$HOME/.local/bin:$PATH" run 3 13; PATH="$HOME/.local/bin:$PATH" run 3 13
+O="$HOME/.config/opencode"
+cmp -s "$ROOT/opencode/oh-my-opencode-slim.json" "$O/oh-my-opencode-slim.json" || fail "13 preset not installed"
+grep -qx '{"omo": true}' "$O/oh-my-opencode-slim.json.bak" || fail "13 preset .bak missing"
+cmp -s "$ROOT/opencode/dcp.jsonc" "$O/dcp.jsonc" || fail "13 dcp not installed"
+cmp -s "$ROOT/opencode/plugins/rtk.ts" "$O/plugins/rtk.ts" || fail "13 rtk not installed"
+grep -q "const BIN = '$HOME/.local/bin/codebase-memory-mcp'" "$O/plugins/cbm-augment.ts" || fail "13 cbm path not filled"
+grep -q '__CBM_BIN__' "$O/plugins/cbm-augment.ts" && fail "13 placeholder left"
+[ "$(cat "$O/notes.txt")" = mine ] || fail "13 touched unrelated files"
+[ -z "$(ls -d "$HOME"/.config/opencode.bak-* 2>/dev/null)" ] || fail "13 made a whole-folder copy"
+[ "$(jq -c '.plugins' "$O/opencode.json")" = '["oh-my-opencode-slim@latest","cc-safety-net","@tarquinen/opencode-dcp@latest","@dietrichgebert/ponytail@latest"]' ] || fail "13 plugin list"
+[ "$(jq '.mine' "$O/opencode.json")" = true ] || fail "13 lost user setting"
+[ -n "$(find "$HOME/.config/opencode" -maxdepth 1 -name 'AGENTS.md' -print -quit)" ] || fail "13 wrote no rules"
+
+# Quick global removes a global Dart MCP entry left by an earlier run and keeps the other entries
+reset; mkdir -p "$HOME/.config/opencode"
+echo '{"mcp": {"dart-mcp-server": {"type": "local", "command": ["dart", "mcp-server"]}, "keep": {"type": "local", "command": ["x"]}}}' > "$HOME/.config/opencode/opencode.json"
+run 2
+[ "$(jq -c '.mcp | keys' "$HOME/.config/opencode/opencode.json")" = '["keep"]' ] || fail "quick global kept global dart"
+[ -f "$HOME/.config/opencode/opencode.json.bak" ] || fail "dart removal made no backup"
+
 # The handoff file is ignored globally, once, in the configured file or the default one
 reset; run 3 11; run 3 11
 [ "$(cat "$HOME/.config/git/ignore")" = current-task.md ] || fail "default gitignore"

@@ -645,6 +645,54 @@ if [[ " ${SELECTED_SKILLS[*]} " == *" claude-orchestration "* ]] && [[ ! "$OUT_F
   fi
 fi
 
+# Install one OpenCode plugin file or setting. Identical files are left alone; a different one is
+# saved as <file>.bak before it is replaced. A .json/.jsonc sibling takes precedence, so it is left alone.
+install_opencode_file() {
+  local src="$1" dst="$2" other=""
+  case "$dst" in
+    *.json) other="${dst}c" ;;
+    *.jsonc) other="${dst%c}" ;;
+  esac
+  if [ -n "$other" ] && [ -f "$other" ]; then
+    echo -e "${YELLOW}  [Skipped] $other takes precedence over $dst; left unchanged${NC}"
+    return
+  fi
+  if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+    echo -e "${GREEN}  $dst already up to date${NC}"
+    return
+  fi
+  [ -f "$dst" ] && cp -p "$dst" "$dst.bak"
+  cat "$src" > "$dst"
+  echo -e "${GREEN}  Installed $dst${NC}"
+}
+
+# OpenCode global (option 13): the plugins, their settings, and their registration in opencode.json.
+# Only these files are written; the rest of the OpenCode config folder is never copied or touched.
+if [ "$OUT_FORMAT" -eq 13 ]; then
+  OCG="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+  read -p "  Install the OpenCode plugins and their settings (oh-my-opencode-slim, DCP, rtk, cbm-augment, cc-safety-net, ponytail)? (y/n, default: y): " INC_PLUGINS
+  INC_PLUGINS="${INC_PLUGINS:-y}"
+  if [[ "$INC_PLUGINS" =~ ^[Yy]$ ]]; then
+    mkdir -p "$OCG/plugins"
+    install_opencode_file "$SCRIPT_DIR/opencode/oh-my-opencode-slim.json" "$OCG/oh-my-opencode-slim.json"
+    install_opencode_file "$SCRIPT_DIR/opencode/dcp.jsonc" "$OCG/dcp.jsonc"
+    install_opencode_file "$SCRIPT_DIR/opencode/plugins/rtk.ts" "$OCG/plugins/rtk.ts"
+    # cbm-augment calls the codebase-memory binary by absolute path; fill it in from this machine
+    CBM_BIN="$(command -v codebase-memory-mcp || true)"
+    [ -z "$CBM_BIN" ] && [ -x "$HOME/.local/bin/codebase-memory-mcp" ] && CBM_BIN="$HOME/.local/bin/codebase-memory-mcp"
+    if [ -n "$CBM_BIN" ]; then
+      CBM_TMP="$(mktemp)"
+      sed "s|__CBM_BIN__|$CBM_BIN|" "$SCRIPT_DIR/opencode/plugins/cbm-augment.ts" > "$CBM_TMP"
+      install_opencode_file "$CBM_TMP" "$OCG/plugins/cbm-augment.ts"
+      rm -f "$CBM_TMP"
+    else
+      echo -e "${YELLOW}  [Skipped] cbm-augment: codebase-memory-mcp not found${NC}"
+    fi
+    # Npm plugins are added to the existing list; other plugins and settings stay as they are
+    merge_json "$(opencode_config "$OCG")" '.plugins = ((.plugins // []) as $e | $e + (["oh-my-opencode-slim@latest", "cc-safety-net", "@tarquinen/opencode-dcp@latest", "@dietrichgebert/ponytail@latest"] - $e))'
+  fi
+fi
+
 if [ "$OUT_FORMAT" -eq 5 ] || [ "$OUT_FORMAT" -eq 7 ] || [ "$OUT_FORMAT" -eq 12 ]; then
   if [ "$OUT_FORMAT" -eq 5 ]; then
     DEST_DIR="$TARGET_PATH/.agents/skills"
@@ -900,22 +948,10 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
       OC_FILE="$(opencode_config "$TARGET_PATH")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
       ;;
     13)
-      OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
-      mkdir -p "$OPENCODE_DIR"
-      OC_FILE="$(opencode_config "$OPENCODE_DIR")" && merge_json "$OC_FILE" "$OPENCODE_MCP_FILTER"
+      echo -e "${YELLOW}  [Skipped] The Dart MCP server is project-only; global OpenCode is left unchanged. Add it with option 12 or 9 (per project).${NC}"
       ;;
     8)
-      if command -v claude &>/dev/null; then
-        if claude mcp get dart-mcp-server &>/dev/null; then
-          echo -e "${GREEN}  dart-mcp-server is already registered in Claude Code; left unchanged${NC}"
-        elif claude mcp add --scope user dart-mcp-server -- dart mcp-server &>/dev/null; then
-          echo -e "${GREEN}  Registered dart-mcp-server for all Claude Code projects${NC}"
-        else
-          echo -e "${YELLOW}  [Manual] Registration failed; run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
-        fi
-      else
-        echo -e "${YELLOW}  [Manual] Run: claude mcp add --scope user dart-mcp-server -- dart mcp-server${NC}"
-      fi
+      echo -e "${YELLOW}  [Skipped] The Dart MCP server is project-only; Claude Code global is left unchanged. Add it with option 7 (per project).${NC}"
       ;;
     9)
       # AGENTS.md serves both OpenCode (project opencode.json) and Codex (global TOML, left to the user)
@@ -938,6 +974,27 @@ if [[ "$CONF_MCP" =~ ^[Yy]$ ]]; then
       ;;
     *)
       echo -e "${YELLOW}  [Manual] Add an MCP server in your IDE settings: command \"dart\", args [\"mcp-server\"]${NC}"
+      ;;
+  esac
+fi
+
+# Quick global: the Dart MCP server is project-only, so a global entry from an earlier run is removed
+if [ "$MODE" = "2" ]; then
+  case $OUT_FORMAT in
+    8)
+      if command -v claude &>/dev/null && claude mcp get dart-mcp-server &>/dev/null; then
+        if claude mcp remove --scope user dart-mcp-server &>/dev/null; then
+          echo -e "${GREEN}  Removed the global dart-mcp-server from Claude Code (project installs keep it)${NC}"
+        else
+          echo -e "${YELLOW}  [Manual] Run: claude mcp remove --scope user dart-mcp-server${NC}"
+        fi
+      fi
+      ;;
+    13)
+      OCG_FILE="$(opencode_config "${XDG_CONFIG_HOME:-$HOME/.config}/opencode")"
+      if [ -f "$OCG_FILE" ] && grep -q 'dart-mcp-server' "$OCG_FILE"; then
+        remove_dart_json "$OCG_FILE" 'del(.mcp["dart-mcp-server"])'
+      fi
       ;;
   esac
 fi

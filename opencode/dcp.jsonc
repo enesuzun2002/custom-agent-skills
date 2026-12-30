@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json",
+  "compress": {
+    // Later than the 50k/100k defaults: each compression breaks part of the prompt cache.
+    "minContextLimit": 80000,
+    "maxContextLimit": 150000,
+    // Copilot auto accepts only 64k input, so it needs lower limits.
+    "modelMaxLimits": { "github-copilot/auto": 45000 },
+    "modelMinLimits": { "github-copilot/auto": 30000 }
+  }
+}

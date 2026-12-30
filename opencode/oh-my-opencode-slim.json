@@ -1,0 +1,168 @@
+{
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
+  "preset": "plus-efficient",
+  "disabled_agents": [
+    "observer",
+    "council"
+  ],
+  "fallback": {
+    "enabled": true,
+    "maxRetries": 3,
+    "retryDelayMs": 500
+  },
+  "presets": {
+    "plus-efficient": {
+      "orchestrator": {
+        "model": [
+          { "id": "openai/gpt-6.1-terra", "variant": "medium" },
+          { "id": "opencode/muse-ember-1.1-free", "variant": "high" }
+        ],
+        "skills": [
+          "codebase-memory",
+          "git-commit-standards",
+          "token-efficiency",
+          "verification-planning",
+          "step-back",
+          "deepwork",
+          "reflect"
+        ]
+      },
+      "explorer": {
+        "model": [
+          { "id": "openai/gpt-6-luna", "variant": "low" },
+          { "id": "opencode/iceman-free" }
+        ],
+        "skills": []
+      },
+      "fixer": {
+        "model": [
+          { "id": "openai/gpt-6-luna", "variant": "medium" },
+          { "id": "opencode/deepseek-v4.1-flash-free", "variant": "high" }
+        ],
+        "skills": []
+      },
+      "designer": {
+        "model": [
+          { "id": "openai/gpt-6.1-terra", "variant": "medium" },
+          { "id": "opencode/nemotron-3.5-super-vl-free", "variant": "medium" }
+        ],
+        "skills": []
+      },
+      "oracle": {
+        "model": [
+          { "id": "openai/gpt-6.3-astra", "variant": "medium" },
+          { "id": "opencode/muse-ember-1.1-free", "variant": "high" }
+        ],
+        "skills": [
+          "simplify"
+        ]
+      }
+    },
+    "free": {
+      "orchestrator": {
+        "model": [
+          {
+            "id": "opencode/muse-ember-1.1-free",
+            "variant": "high"
+          },
+          {
+            "id": "github-copilot/auto",
+            "variant": "balance"
+          },
+          {
+            "id": "kilo/minimax/minimax-m3",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/deepseek-v4.1-flash-free",
+            "variant": "high"
+          }
+        ],
+        "skills": [
+          "*"
+        ]
+      },
+      "oracle": {
+        "model": [
+          {
+            "id": "kilo/minimax/minimax-m3",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/muse-ember-1.1-free",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/deepseek-v4.1-flash-free",
+            "variant": "high"
+          },
+          {
+            "id": "github-copilot/auto",
+            "variant": "intelligence"
+          }
+        ],
+        "skills": [
+          "simplify",
+          "requesting-code-review"
+        ]
+      },
+      "explorer": {
+        "model": [
+          {
+            "id": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/iceman-free"
+          },
+          {
+            "id": "kilo/minimax/minimax-m3.1-flash",
+            "variant": "medium"
+          },
+          {
+            "id": "github-copilot/auto",
+            "variant": "efficiency"
+          }
+        ],
+        "skills": []
+      },
+      "designer": {
+        "model": [
+          {
+            "id": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/nemotron-3.5-super-vl-free",
+            "variant": "medium"
+          },
+          {
+            "id": "opencode/deepseek-v4.1-flash-free",
+            "variant": "high"
+          }
+        ],
+        "skills": []
+      },
+      "fixer": {
+        "model": [
+          {
+            "id": "kilo/minimax/minimax-m3",
+            "variant": "high"
+          },
+          {
+            "id": "opencode/deepseek-v4.1-flash-free",
+            "variant": "high"
+          },
+          {
+            "id": "nvidia/poolside/laguna-xs-2.1"
+          },
+          {
+            "id": "github-copilot/auto",
+            "variant": "efficiency"
+          }
+        ],
+        "skills": []
+      }
+    }
+  }
+}
